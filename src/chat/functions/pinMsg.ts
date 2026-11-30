@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 
+import { compare } from 'compare-versions';
+
 import { assertGetChat } from '../../assert';
 import { WPPError } from '../../util';
 import { MsgKey, MsgModel, PinInChatStore } from '../../whatsapp';
+import { SANITIZED_VERSION_STR } from '../../whatsapp/contants';
 import {
   ACK,
   MSG_TYPE,
@@ -146,12 +149,20 @@ export async function pinMsg(
   }
 
   const pinExpiryOption = pin ? normalizedDuration : undefined;
+  const pinType = pin === true ? PIN_STATE.PIN : PIN_STATE.UNPIN;
 
-  const result = await sendPinInChatMsg(
-    msg,
-    pin === true ? PIN_STATE.PIN : PIN_STATE.UNPIN,
-    pinExpiryOption
-  );
+  // WhatsApp Web >= 2.3000.1052238679 takes a single options object, and the
+  // positional call fails in getChat with "Cannot read properties of undefined
+  // (reading 'id')". Its pinType is Message$PinInChatMessage$Type
+  // (PIN_FOR_ALL = 1, UNPIN_FOR_ALL = 2), the same values as PIN_STATE
+  const result = compare(SANITIZED_VERSION_STR, '2.3000.1052238679', '>=')
+    ? await sendPinInChatMsg({
+        msg,
+        pinType,
+        pinExpiryDurationOption: pinExpiryOption,
+      })
+    : // TODO: remove when versions < 2.3000.1052238679 are no longer available in wa-version/html
+      await sendPinInChatMsg(msg, pinType, pinExpiryOption);
 
   if (!result) {
     throw new WPPError(
