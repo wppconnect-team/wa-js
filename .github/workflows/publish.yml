@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - "v*"
+  # Dispatched by release.yml with --ref <tag>
+  workflow_dispatch:
 
 permissions:
   id-token: write
@@ -11,10 +13,9 @@ permissions:
 
 jobs:
   publish:
+    # Manual dispatch from a branch must not publish
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-
-    env:
-      PERSONAL_TOKEN: ${{ secrets.PERSONAL_TOKEN }}
 
     steps:
       - name: Checkout
@@ -25,7 +26,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: "24.22.1"
+          node-version: "26.13.1"
           registry-url: "https://registry.npmjs.org"
           cache: "npm"
 
@@ -39,12 +40,17 @@ jobs:
         run: npm config delete always-auth || true
 
       # seu prepare já roda no publish (prepare -> husky install + clean + build:prd)
-      - name: Publish to npm (OIDC)
+      # The trusted publisher only allows staging; a maintainer approves the
+      # staged version with 2FA (npm stage approve) before it goes public.
+      - name: Stage to npm (OIDC)
         run: |
-          if [[ "${{ github.ref }}" == *"-alpha"* ]]; then
-            npm publish --access public --provenance --tag alpha
+          version="${GITHUB_REF_NAME#v}"
+          if [[ "$version" == *-* ]]; then
+            # npm requires a dist-tag for prereleases: use the preid (alpha, beta, rc)
+            preid="${version#*-}"
+            npm stage publish --access public --provenance --tag "${preid%%.*}"
           else
-            npm publish --access public --provenance
+            npm stage publish --access public --provenance
           fi
         env:
           NODE_AUTH_TOKEN: ""
@@ -69,10 +75,3 @@ jobs:
           files: dist/wppconnect-wa.js
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Update WPPConnect Site
-        if: env.PERSONAL_TOKEN != ''
-        run: gh workflow run update-blog.yml --repo wppconnect-team/wppconnect-team.github.io
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.PERSONAL_TOKEN }}

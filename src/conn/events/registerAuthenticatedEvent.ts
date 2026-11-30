@@ -22,22 +22,59 @@ import { isAuthenticated } from '..';
 loader.onInjected(register);
 
 function register() {
-  let isAuth = isAuthenticated();
+  let isAuth: boolean;
+  try {
+    isAuth = isAuthenticated();
+  } catch (error) {
+    // Unknown state: load everything rather than lose the logged-in events
+    loader.setLoggedIn();
+    throw error;
+  }
 
-  const trigger = async () => {
-    if (!isAuth) {
-      internalEv.emit('conn.authenticated');
-      isAuth = false;
+  // On the QR screen only the basic modules load; the logged-in ones wait
+  // until the QR code is scanned
+  if (isAuth) {
+    loader.setLoggedIn();
+  }
+
+  let authFallback: ReturnType<typeof setInterval> | undefined;
+
+  const trigger = () => {
+    if (isAuth) return;
+
+    isAuth = true;
+    if (authFallback !== undefined) {
+      clearInterval(authFallback);
+      authFallback = undefined;
     }
+    internalEv.emit('conn.authenticated');
+    loader.setLoggedIn();
   };
+
+  const startFallback = () => {
+    if (isAuth || authFallback !== undefined) return;
+
+    authFallback = setInterval(() => {
+      let authenticated: boolean;
+      try {
+        authenticated = isAuthenticated();
+      } catch {
+        // The native auth binding can be unavailable during the transition.
+        return;
+      }
+      if (authenticated) trigger();
+    }, 1_000);
+  };
+
+  Cmd.on('main_loaded', trigger);
+  Cmd.on('logout', () => {
+    isAuth = false;
+    startFallback();
+  });
 
   if (Cmd.isMainLoaded) {
     trigger();
   } else {
-    Cmd.on('main_loaded', trigger);
+    startFallback();
   }
-
-  Cmd.on('logout', () => {
-    isAuth = false;
-  });
 }

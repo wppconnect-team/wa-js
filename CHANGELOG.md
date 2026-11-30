@@ -1,3 +1,190 @@
+## <small>4.8.5 (2026-11-26)</small>
+
+## <small>4.8.5-rc.0 (2026-11-24)</small>
+
+### Features
+
+* **conn:** QR code from the painted page, and working QR expiry/refresh (#3816) ([89e710e](https://github.com/wppconnect-team/wa-js/commit/89e710e)), closes [#3816](https://github.com/wppconnect-team/wa-js/issues/3816)
+
+## <small>4.8.4-rc.0 (2026-11-24)</small>
+
+### Continuous Integration
+
+* **publish:** pass a dist-tag for every prerelease (#3814) ([56ae9c3](https://github.com/wppconnect-team/wa-js/commit/56ae9c3)), closes [#3814](https://github.com/wppconnect-team/wa-js/issues/3814)
+
+## <small>4.8.3-rc.0 (2026-11-24)</small>
+
+### Bug Fixes
+
+* load logged-in modules only after login to speed up the QR screen (#3813) ([73e64df](https://github.com/wppconnect-team/wa-js/commit/73e64df)), closes [#3813](https://github.com/wppconnect-team/wa-js/issues/3813)
+* resolve numbers with an extra 9 to the LID the server returns ([1cf8864](https://github.com/wppconnect-team/wa-js/commit/1cf8864))
+
+### Build System
+
+* **deps-dev:** update dependency @wppconnect/wa-version to ^1.5.5219 (#3797) ([8af45e1](https://github.com/wppconnect-team/wa-js/commit/8af45e1)), closes [#3797](https://github.com/wppconnect-team/wa-js/issues/3797)
+* **deps-dev:** update dependency @wppconnect/wa-version to ^1.5.5226 (#3799) ([73aa335](https://github.com/wppconnect-team/wa-js/commit/73aa335)), closes [#3799](https://github.com/wppconnect-team/wa-js/issues/3799)
+* **deps-dev:** update dependency @wppconnect/wa-version to ^1.5.5228 (#3801) ([da57596](https://github.com/wppconnect-team/wa-js/commit/da57596)), closes [#3801](https://github.com/wppconnect-team/wa-js/issues/3801)
+* **deps-dev:** update dependency @wppconnect/wa-version to ^1.5.5229 (#3802) ([b9325f0](https://github.com/wppconnect-team/wa-js/commit/b9325f0)), closes [#3802](https://github.com/wppconnect-team/wa-js/issues/3802)
+* **deps-dev:** update dependency @wppconnect/wa-version to ^1.5.5232 (#3803) ([be72122](https://github.com/wppconnect-team/wa-js/commit/be72122)), closes [#3803](https://github.com/wppconnect-team/wa-js/issues/3803)
+* **deps-dev:** update dependency @wppconnect/wa-version to ^1.5.5234 ([9f24467](https://github.com/wppconnect-team/wa-js/commit/9f24467))
+* **deps-dev:** update dependency @wppconnect/wa-version to ^1.5.5238 ([f256856](https://github.com/wppconnect-team/wa-js/commit/f256856))
+* **deps-dev:** update dependency lint-staged to ^17.6.2 (#3804) ([b4ac776](https://github.com/wppconnect-team/wa-js/commit/b4ac776)), closes [#3804](https://github.com/wppconnect-team/wa-js/issues/3804)
+* **deps-dev:** update dependency release-it to ^21.1.3 (#3805) ([51335e9](https://github.com/wppconnect-team/wa-js/commit/51335e9)), closes [#3805](https://github.com/wppconnect-team/wa-js/issues/3805)
+* **deps-dev:** update dependency webpack to ^5.113.0 (#3800) ([9447345](https://github.com/wppconnect-team/wa-js/commit/9447345)), closes [#3800](https://github.com/wppconnect-team/wa-js/issues/3800)
+* **deps-dev:** update the WhatsApp Web catalog to 1.5.5222 (#3798) ([6935e8f](https://github.com/wppconnect-team/wa-js/commit/6935e8f)), closes [#3798](https://github.com/wppconnect-team/wa-js/issues/3798)
+* **deps-dev:** update typescript-eslint monorepo to ^8.74.0 (#3811) ([9505f09](https://github.com/wppconnect-team/wa-js/commit/9505f09)), closes [#3811](https://github.com/wppconnect-team/wa-js/issues/3811)
+
+### Continuous Integration
+
+* **publish:** stage npm releases for maintainer approval (#3812) ([d499b09](https://github.com/wppconnect-team/wa-js/commit/d499b09)), closes [#3812](https://github.com/wppconnect-team/wa-js/issues/3812)
+
+### Chores
+
+* **deps:** lock file maintenance (#3808) ([047c1d7](https://github.com/wppconnect-team/wa-js/commit/047c1d7)), closes [#3808](https://github.com/wppconnect-team/wa-js/issues/3808)
+
+## <small>4.8.2 (2026-11-18)</small>
+
+### Bug Fixes
+
+* **conn:** fall back to nullable account LID getter (#3796) ([69d59d3](https://github.com/wppconnect-team/wa-js/commit/69d59d3)), closes [#3796](https://github.com/wppconnect-team/wa-js/issues/3796)
+
+### Build System
+
+* **deps-dev:** update dependency @wppconnect/wa-version to ^1.5.5218 (#3792) ([d66f3f8](https://github.com/wppconnect-team/wa-js/commit/d66f3f8)), closes [#3792](https://github.com/wppconnect-team/wa-js/issues/3792)
+
+### Continuous Integration
+
+* **publish:** drop the site update dispatch (#3791) ([1d33107](https://github.com/wppconnect-team/wa-js/commit/1d33107)), closes [#3791](https://github.com/wppconnect-team/wa-js/issues/3791)
+
+## <small>4.8.1 (2026-11-17)</small>
+
+### Bug Fixes
+
+* **call:** support modern rejection without mandatory enum binding (#3785) ([0e13026](https://github.com/wppconnect-team/wa-js/commit/0e13026)), closes [#3785](https://github.com/wppconnect-team/wa-js/issues/3785)
+* install message key serialization before incoming events ([e457f76](https://github.com/wppconnect-team/wa-js/commit/e457f76))
+* resolve About status and modern text status backends lazily ([eca41f6](https://github.com/wppconnect-team/wa-js/commit/eca41f6))
+
+### Build System
+
+* **deps-dev:** align the validated Playwright packages ([87569fa](https://github.com/wppconnect-team/wa-js/commit/87569fa))
+* **deps-dev:** update dependency @wppconnect/wa-version to ^1.5.5212 (#3783) ([d1a11da](https://github.com/wppconnect-team/wa-js/commit/d1a11da)), closes [#3783](https://github.com/wppconnect-team/wa-js/issues/3783)
+* **deps-dev:** update dependency @wppconnect/wa-version to ^1.5.5213 (#3784) ([93db471](https://github.com/wppconnect-team/wa-js/commit/93db471)), closes [#3784](https://github.com/wppconnect-team/wa-js/issues/3784)
+* **deps-dev:** update dependency @wppconnect/wa-version to ^1.5.5216 (#3786) ([43e4e91](https://github.com/wppconnect-team/wa-js/commit/43e4e91)), closes [#3786](https://github.com/wppconnect-team/wa-js/issues/3786)
+* **deps-dev:** update dependency lint-staged to ^17.6.1 (#3787) ([626a979](https://github.com/wppconnect-team/wa-js/commit/626a979)), closes [#3787](https://github.com/wppconnect-team/wa-js/issues/3787)
+* **deps-dev:** update the validated ESLint development graph ([a71d4d9](https://github.com/wppconnect-team/wa-js/commit/a71d4d9))
+* **deps-dev:** update typescript-eslint monorepo to ^8.73.0 (#3789) ([649713f](https://github.com/wppconnect-team/wa-js/commit/649713f)), closes [#3789](https://github.com/wppconnect-team/wa-js/issues/3789)
+* **deps:** update the validated WhatsApp version catalogue ([2f28882](https://github.com/wppconnect-team/wa-js/commit/2f28882))
+
+### Continuous Integration
+
+* **release:** release without PERSONAL_TOKEN (#3790) ([bbea01d](https://github.com/wppconnect-team/wa-js/commit/bbea01d)), closes [#3790](https://github.com/wppconnect-team/wa-js/issues/3790)
+
+### Chores
+
+* **deps:** refresh development lockfile (#3788) ([6b8a5ef](https://github.com/wppconnect-team/wa-js/commit/6b8a5ef)), closes [#3788](https://github.com/wppconnect-team/wa-js/issues/3788)
+
+## 4.8.0 (2026-11-13)
+
+### Features
+
+* **call:** add native controls and scoped call audio ([7308cf1](https://github.com/wppconnect-team/wa-js/commit/7308cf1))
+
+### Bug Fixes
+
+* **chat:** resolve newsletters from their own store (#3767) ([4595d9e](https://github.com/wppconnect-team/wa-js/commit/4595d9e)), closes [#3767](https://github.com/wppconnect-team/wa-js/issues/3767)
+* **chat:** respect native newsletter action lifecycle (#3762) ([5f134cb](https://github.com/wppconnect-team/wa-js/commit/5f134cb)), closes [#3762](https://github.com/wppconnect-team/wa-js/issues/3762)
+* **chat:** reuse the MsgStore model when reading messages ([d8dd1b3](https://github.com/wppconnect-team/wa-js/commit/d8dd1b3))
+* **deps:** prevent glob amplification and retain import lint rules (#3764) ([9065591](https://github.com/wppconnect-team/wa-js/commit/9065591)), closes [#3764](https://github.com/wppconnect-team/wa-js/issues/3764)
+* **deps:** prevent release tooling response-decoding crash (#3754) ([dd533b7](https://github.com/wppconnect-team/wa-js/commit/dd533b7)), closes [#3754](https://github.com/wppconnect-team/wa-js/issues/3754)
+* **loader:** recover community participants on current WhatsApp (#3751) ([13fec08](https://github.com/wppconnect-team/wa-js/commit/13fec08)), closes [#3751](https://github.com/wppconnect-team/wa-js/issues/3751)
+* tolerate removed LID getter while preserving deprecated APIs ([2d729a0](https://github.com/wppconnect-team/wa-js/commit/2d729a0)), closes [#2926](https://github.com/wppconnect-team/wa-js/issues/2926)
+
+### Documentation
+
+* adopt official WPPConnect branding and API favicon (#3758) ([1276b2f](https://github.com/wppconnect-team/wa-js/commit/1276b2f)), closes [#3758](https://github.com/wppconnect-team/wa-js/issues/3758)
+* publish canonical API URLs and preserve renamed references (#3775) ([3b00cce](https://github.com/wppconnect-team/wa-js/commit/3b00cce)), closes [#3775](https://github.com/wppconnect-team/wa-js/issues/3775)
+* refresh API reference visual design (#3766) ([6a617d4](https://github.com/wppconnect-team/wa-js/commit/6a617d4)), closes [#3766](https://github.com/wppconnect-team/wa-js/issues/3766)
+* standardize bilingual READMEs and support guidance ([2479f13](https://github.com/wppconnect-team/wa-js/commit/2479f13))
+* update official WPPConnect logo and API favicon (#3765) ([e1bd9e2](https://github.com/wppconnect-team/wa-js/commit/e1bd9e2)), closes [#3765](https://github.com/wppconnect-team/wa-js/issues/3765)
+
+### Build System
+
+* **deps-dev:** bump fast-uri from 3.1.8 to 3.1.9 ([3ee6227](https://github.com/wppconnect-team/wa-js/commit/3ee6227))
+* **deps-dev:** require prettier ^3.10.1 ([d2d25ff](https://github.com/wppconnect-team/wa-js/commit/d2d25ff))
+* **deps-dev:** update dependency eslint to ^10.14.0 (#3760) ([c97f9e4](https://github.com/wppconnect-team/wa-js/commit/c97f9e4)), closes [#3760](https://github.com/wppconnect-team/wa-js/issues/3760)
+* **deps-dev:** update dependency prettier to ^3.10.0 ([69b8db2](https://github.com/wppconnect-team/wa-js/commit/69b8db2))
+* **deps-dev:** update dependency release-it to ^21.1.2 (#3759) ([1852440](https://github.com/wppconnect-team/wa-js/commit/1852440)), closes [#3759](https://github.com/wppconnect-team/wa-js/issues/3759)
+* **deps-dev:** update dependency webpack to ^5.112.2 (#3749) ([59d6356](https://github.com/wppconnect-team/wa-js/commit/59d6356)), closes [#3749](https://github.com/wppconnect-team/wa-js/issues/3749)
+* **deps-dev:** update dependency webpack-cli to ^7.3.1 (#3761) ([96cecad](https://github.com/wppconnect-team/wa-js/commit/96cecad)), closes [#3761](https://github.com/wppconnect-team/wa-js/issues/3761)
+* **deps-dev:** update playwright monorepo to ^1.65.0 (#3770) ([f8c27c2](https://github.com/wppconnect-team/wa-js/commit/f8c27c2)), closes [#3770](https://github.com/wppconnect-team/wa-js/issues/3770)
+* **deps-dev:** update typescript-eslint monorepo to ^8.72.1 (#3753) ([fe73b0a](https://github.com/wppconnect-team/wa-js/commit/fe73b0a)), closes [#3753](https://github.com/wppconnect-team/wa-js/issues/3753)
+* **deps-dev:** update typescript-eslint monorepo to ^8.72.2 (#3771) ([4e0542c](https://github.com/wppconnect-team/wa-js/commit/4e0542c)), closes [#3771](https://github.com/wppconnect-team/wa-js/issues/3771)
+* **deps:** update node.js to v24.22.2 (#3756) ([a50ccf1](https://github.com/wppconnect-team/wa-js/commit/a50ccf1)), closes [#3756](https://github.com/wppconnect-team/wa-js/issues/3756)
+* **deps:** update node.js to v26 (#3763) ([1b7c75e](https://github.com/wppconnect-team/wa-js/commit/1b7c75e)), closes [#3763](https://github.com/wppconnect-team/wa-js/issues/3763)
+* **deps:** update node.js to v26.13.1 ([cdf4cb0](https://github.com/wppconnect-team/wa-js/commit/cdf4cb0))
+
+### Continuous Integration
+
+* **deps:** update dependency node to v26 (#3755) ([5c5b6bb](https://github.com/wppconnect-team/wa-js/commit/5c5b6bb)), closes [#3755](https://github.com/wppconnect-team/wa-js/issues/3755)
+
+### Chores
+
+* **deps:** update prettier to v3.10.1 ([67f95b0](https://github.com/wppconnect-team/wa-js/commit/67f95b0))
+
+
+### BREAKING CHANGE
+
+* WPP.conn.getMigrationState() no longer returns
+isLidMigrated, and WPP.whatsapp.functions.isLidMigrated and
+WPP.whatsapp.Lid1X1MigrationUtils.isLidMigrated/setIsLidMigrated were
+removed. WhatsApp Web >= 2.3000.1054281195 treats every account as
+LID-migrated.
+
+* build(deps-dev): update dependency @wppconnect/wa-version to ^1.5.5200
+
+* fix(loader): load lazy modules exposed only as JSResource
+
+WhatsApp Web 2.3000.1054241206 no longer lists
+WAWebQueryAndUpdateCommunityParticipantsAction as a Bootloader component:
+the member modal bundle now loads it on interaction through
+JSResourceForInteraction. ensureLazyModule skipped it, so
+WAWebGroupGetCommunityParticipantsJob was never registered and
+getCommunityParticipants stayed undefined.
+
+Lazy module sources can now list JSResource names, tried after the
+components when the module is still missing.
+
+* fix: preserve deprecated LID migration APIs and resource cleanup
+
+## <small>4.7.2 (2026-10-23)</small>
+
+### Bug Fixes
+
+* **chat:** avoid replaying notifications when reading history ([550966c](https://github.com/wppconnect-team/wa-js/commit/550966c))
+* **chat:** include LID chats in list onlyUsers filter ([c3e7729](https://github.com/wppconnect-team/wa-js/commit/c3e7729))
+* **chat:** pass options object to markUnread on WhatsApp >= 2.3000.1051327739 ([c202eb0](https://github.com/wppconnect-team/wa-js/commit/c202eb0))
+* **contact:** resolve profile picture through thumb getters ([626311c](https://github.com/wppconnect-team/wa-js/commit/626311c))
+* **group:** ensure invite job module before join fallback call ([6e7d96a](https://github.com/wppconnect-team/wa-js/commit/6e7d96a))
+* **status:** ensure revoke action module before remove ([831beec](https://github.com/wppconnect-team/wa-js/commit/831beec))
+
+### Tests
+
+* **chat:** cover unread action version compatibility ([42fe3d5](https://github.com/wppconnect-team/wa-js/commit/42fe3d5))
+
+### Build System
+
+* **deps-dev:** update commitlint monorepo to ^21.2.4 (#3740) ([b85ed2d](https://github.com/wppconnect-team/wa-js/commit/b85ed2d)), closes [#3740](https://github.com/wppconnect-team/wa-js/issues/3740)
+* **deps-dev:** update dependency eslint to ^10.13.0 ([7a3cdbe](https://github.com/wppconnect-team/wa-js/commit/7a3cdbe))
+* **deps-dev:** update dependency webpack to ^5.112.0 (#3733) ([62b507b](https://github.com/wppconnect-team/wa-js/commit/62b507b)), closes [#3733](https://github.com/wppconnect-team/wa-js/issues/3733)
+* **deps-dev:** update dependency webpack to ^5.112.1 (#3747) ([c25a840](https://github.com/wppconnect-team/wa-js/commit/c25a840)), closes [#3747](https://github.com/wppconnect-team/wa-js/issues/3747)
+* **deps-dev:** update typescript-eslint monorepo to ^8.72.0 (#3742) ([ecda587](https://github.com/wppconnect-team/wa-js/commit/ecda587)), closes [#3742](https://github.com/wppconnect-team/wa-js/issues/3742)
+* **deps:** bump markdown-it from 14.3.2 to 14.3.3 ([a85c3f7](https://github.com/wppconnect-team/wa-js/commit/a85c3f7))
+* **deps:** update node.js to v24.22.1 (#3744) ([d7601f2](https://github.com/wppconnect-team/wa-js/commit/d7601f2)), closes [#3744](https://github.com/wppconnect-team/wa-js/issues/3744)
+
+### Chores
+
+* **ci:** associate schedule with joaosouz4dev ([17fc1eb](https://github.com/wppconnect-team/wa-js/commit/17fc1eb))
+
 ## <small>4.7.1 (2026-10-15)</small>
 
 ### Features
