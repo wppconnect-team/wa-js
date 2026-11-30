@@ -20,6 +20,7 @@ import { MsgModel } from '../models';
 import { SendMsgResultObject } from '../types';
 
 /** @whatsapp WAWebSendPinMessageAction >= 2.3000.1029839609
+ * @deprecated Use sendPinInChatMsg({ msg, pinType }) for versions >= 2.3000.1052238679
  */
 export declare function sendPinInChatMsg(
   msg: MsgModel,
@@ -27,6 +28,18 @@ export declare function sendPinInChatMsg(
   pinExpiryOption?: PinExpiryDurationOption,
   ack?: ACK
 ): Promise<SendMsgResultObject | null>;
+
+/**
+ * pinType is Message$PinInChatMessage$Type (PIN_FOR_ALL = 1, UNPIN_FOR_ALL = 2),
+ * the same values as PIN_STATE
+ * @whatsapp WAWebSendPinMessageAction >= 2.3000.1052238679
+ */
+export declare function sendPinInChatMsg(options: {
+  msg: MsgModel;
+  pinType: PIN_STATE;
+  pinExpiryDurationOption?: PinExpiryDurationOption;
+  ack?: ACK;
+}): Promise<SendMsgResultObject | null>;
 
 exportModule(
   exports,
