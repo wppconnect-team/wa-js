@@ -15,15 +15,10 @@
  */
 
 import * as loader from '../../loader';
-import {
-  fetchRemoteLinkPreviewData,
-  generateThumbnailLinkPreviewData,
-} from '../../util/linkPreview';
 import { wrapModuleFunction } from '../../whatsapp/exportModule';
 import {
   fetchLinkPreview,
   findFirstWebLink,
-  genMinimalLinkPreview,
   getABPropConfigValue,
 } from '../../whatsapp/functions';
 import { RawMessage } from '..';
@@ -115,41 +110,6 @@ loader.onFullReady(() => {
     return func(...args);
   });
 
-  wrapModuleFunction(genMinimalLinkPreview, async (func, ...args) => {
-    const [uri] = args;
-
-    const url = typeof uri === 'string' ? uri : uri.url;
-
-    // eslint-disable-next-line no-async-promise-executor
-    return new Promise(async (resolve) => {
-      try {
-        const previewData = await fetchRemoteLinkPreviewData(url);
-
-        if (!previewData) {
-          throw new Error(`preview not found for ${url}`);
-        }
-
-        const { imageUrl, ...data } = previewData;
-
-        let thumbnailData: any = {};
-        if (imageUrl) {
-          thumbnailData = await generateThumbnailLinkPreviewData(
-            imageUrl
-          ).catch(() => null);
-        }
-
-        const result = {
-          url: url,
-          data: {
-            ...data,
-            ...thumbnailData,
-          },
-        };
-
-        resolve(result);
-      } catch (_error) {
-        resolve(await func(...args));
-      }
-    });
-  });
+  // Keep the native minimal preview synchronous: the composer reads data.isLoading
+  // immediately. Asynchronous metadata belongs in prepareLinkPreview above.
 });
