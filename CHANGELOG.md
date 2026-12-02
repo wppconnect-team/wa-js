@@ -1,3 +1,22 @@
+## <small>4.8.6 (2026-12-01)</small>
+
+### Bug Fixes
+
+* **chat:** pass options object to sendPinInChatMsg on supported versions ([0a3e474](https://github.com/wppconnect-team/wa-js/commit/0a3e474))
+* **conn:** complete login when main_loaded is missing (#3819) ([0b907df](https://github.com/wppconnect-team/wa-js/commit/0b907df)), closes [#3819](https://github.com/wppconnect-team/wa-js/issues/3819)
+
+### Build System
+
+* **deps-dev:** update commitlint monorepo to ^21.3.0 ([f1d90ad](https://github.com/wppconnect-team/wa-js/commit/f1d90ad))
+* **deps-dev:** update dependency eslint to ^10.16.0 (#3820) ([20cda94](https://github.com/wppconnect-team/wa-js/commit/20cda94)), closes [#3820](https://github.com/wppconnect-team/wa-js/issues/3820)
+* **deps-dev:** update dependency eslint-config-prettier to ^10.1.9 (#3817) ([a5b72b3](https://github.com/wppconnect-team/wa-js/commit/a5b72b3)), closes [#3817](https://github.com/wppconnect-team/wa-js/issues/3817)
+* **deps-dev:** update dependency lint-staged to ^17.6.3 (#3821) ([d1cf2f0](https://github.com/wppconnect-team/wa-js/commit/d1cf2f0)), closes [#3821](https://github.com/wppconnect-team/wa-js/issues/3821)
+* **deps:** update Node.js to v26.14.0 ([259d692](https://github.com/wppconnect-team/wa-js/commit/259d692))
+
+### Continuous Integration
+
+* **deps:** update Node to 26.14.0 in GitHub Actions ([8770f7e](https://github.com/wppconnect-team/wa-js/commit/8770f7e))
+
 ## <small>4.8.5 (2026-11-26)</small>
 
 ## <small>4.8.5-rc.0 (2026-11-24)</small>
