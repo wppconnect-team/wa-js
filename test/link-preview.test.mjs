@@ -33,10 +33,10 @@ function createHarness({
   thumbnail = async () => ({ thumbnail: 'image' }),
   native = async () => null,
   find = () => link,
+  nativeGenerator = ({ isLoading }) => ({ data: { isLoading } }),
 } = {}) {
   const calls = [];
   const ready = [];
-  const nativeGenerator = () => Promise.resolve({ native: true });
   const functions = {
     genMinimalLinkPreview: nativeGenerator,
     getABPropConfigValue: (key) => `configured:${key}`,
@@ -88,15 +88,21 @@ function createHarness({
   return { ...exports, calls, functions, nativeGenerator };
 }
 
-test('initializing WA-JS leaves the native composer preview generator intact', async () => {
+test('initializing WA-JS leaves the native composer preview generator synchronous', () => {
   const harness = createHarness();
   assert.equal(
     harness.functions.genMinimalLinkPreview,
     harness.nativeGenerator
   );
-  assert.deepEqual(await harness.functions.genMinimalLinkPreview(), {
-    native: true,
-  });
+  for (const isLoading of [true, false]) {
+    const draft = harness.functions.genMinimalLinkPreview({
+      link: url,
+      isLoading,
+    });
+    assert.equal(draft.data.isLoading, isLoading);
+  }
+  const noPreview = createHarness({ nativeGenerator: () => null });
+  assert.equal(noPreview.functions.genMinimalLinkPreview({ link: url }), null);
   assert.deepEqual(harness.calls, []);
   assert.equal(
     harness.functions.getABPropConfigValue('link_preview_wait_time'),
@@ -136,6 +142,7 @@ test('programmatic previews retain remote data, thumbnails and explicit override
   assert.equal(result.subtype, 'url');
   assert.equal(Object.hasOwn(result, 'imageUrl'), false);
   assert.deepEqual(harness.calls, [
+    ['native', link],
     ['remote', url],
     ['thumbnail', 'https://example.com/image.jpg'],
   ]);
@@ -148,29 +155,45 @@ test('remote previews without images do not generate thumbnails', async () => {
     { linkPreview: true }
   );
   assert.equal(result.title, remoteData.title);
-  assert.deepEqual(harness.calls, [['remote', url]]);
+  assert.deepEqual(harness.calls, [
+    ['native', link],
+    ['remote', url],
+  ]);
+});
+
+test('native product data stays intact without contacting the remote preview service', async () => {
+  const nativeData = { title: 'Native product', richPreviewType: 2 };
+  const harness = createHarness({
+    native: async (value) => {
+      assert.equal(value, link);
+      return { data: nativeData };
+    },
+  });
+  const result = await harness.prepareLinkPreview(
+    { type: 'chat', body: url },
+    { linkPreview: true }
+  );
+  assert.equal(result.title, nativeData.title);
+  assert.equal(result.richPreviewType, nativeData.richPreviewType);
+  assert.deepEqual(harness.calls, [['native', link]]);
 });
 
 for (const failure of ['empty', 'rejected']) {
-  test(`a ${failure} remote response falls back to native programmatic preview`, async () => {
+  test(`a ${failure} remote fallback settles without preview data`, async () => {
     const harness = createHarness({
       remote: async () => {
         if (failure === 'rejected') throw new Error('unavailable');
         return null;
       },
-      native: async (value) => {
-        assert.equal(value, link);
-        return { data: { title: 'Native title' } };
-      },
     });
-    const result = await harness.prepareLinkPreview(
-      { type: 'chat', body: url },
-      { linkPreview: true }
+    const message = { type: 'chat', body: url };
+    assert.equal(
+      await harness.prepareLinkPreview(message, { linkPreview: true }),
+      message
     );
-    assert.equal(result.title, 'Native title');
     assert.deepEqual(harness.calls, [
-      ['remote', url],
       ['native', link],
+      ['remote', url],
     ]);
   });
 }
@@ -194,7 +217,7 @@ test('thumbnail failure retains the text preview', async () => {
 });
 
 test(
-  'failed remote and native previews settle without an unhandled rejection',
+  'native preview rejection settles without sending the URL to the remote provider',
   { timeout: 1000 },
   async () => {
     const harness = createHarness({
@@ -208,10 +231,11 @@ test(
       await harness.prepareLinkPreview(message, { linkPreview: true }),
       message
     );
+    assert.deepEqual(harness.calls, [['native', link]]);
   }
 );
 
-test('explicit preview data survives failure of both preview providers', async () => {
+test('explicit preview data survives native preview failure', async () => {
   const harness = createHarness({
     remote: async () => null,
     native: async () => {

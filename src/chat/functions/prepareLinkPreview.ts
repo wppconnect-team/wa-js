@@ -111,25 +111,29 @@ export async function prepareLinkPreview<T extends RawMessage>(
 async function fetchProgrammaticLinkPreview(
   link: LinkUrlData
 ): Promise<LinkPreviewResult | null> {
+  const nativePreview = await fetchLinkPreview(link);
+  if (nativePreview?.data) {
+    return nativePreview;
+  }
+
   try {
     const previewData = await fetchRemoteLinkPreviewData(link.url);
-    if (previewData) {
-      const { imageUrl, ...data } = previewData;
-      const thumbnailData = imageUrl
-        ? await generateThumbnailLinkPreviewData(imageUrl).catch(() => null)
-        : {};
-
-      return {
-        url: link.url,
-        data: {
-          ...data,
-          ...thumbnailData,
-        },
-      };
+    if (!previewData) {
+      return null;
     }
-  } catch (_error) {}
 
-  return fetchLinkPreview(link);
+    const { imageUrl, ...data } = previewData;
+    const thumbnailData = imageUrl
+      ? await generateThumbnailLinkPreviewData(imageUrl).catch(() => null)
+      : {};
+
+    return {
+      url: link.url,
+      data: { ...data, ...thumbnailData },
+    };
+  } catch (_error) {
+    return null;
+  }
 }
 
 loader.onFullReady(() => {
