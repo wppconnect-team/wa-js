@@ -23,8 +23,9 @@ import { wrapModuleFunction } from '../../whatsapp/exportModule';
 import {
   fetchLinkPreview,
   findFirstWebLink,
-  genMinimalLinkPreview,
   getABPropConfigValue,
+  LinkPreviewResult,
+  LinkUrlData,
 } from '../../whatsapp/functions';
 import { RawMessage } from '..';
 
@@ -85,7 +86,7 @@ export async function prepareLinkPreview<T extends RawMessage>(
       try {
         const link = findFirstWebLink(text);
         if (link) {
-          const preview = await fetchLinkPreview(link);
+          const preview = await fetchProgrammaticLinkPreview(link);
           if (preview?.data) {
             options.linkPreview = { ...preview.data, ...override };
           }
@@ -105,6 +106,36 @@ export async function prepareLinkPreview<T extends RawMessage>(
   return message;
 }
 
+// Keep remote preview enrichment scoped to WPP messages. Replacing WhatsApp's
+// native generator also affects the interactive composer and its result contract.
+async function fetchProgrammaticLinkPreview(
+  link: LinkUrlData
+): Promise<LinkPreviewResult | null> {
+  const nativePreview = await fetchLinkPreview(link);
+  if (nativePreview?.data) {
+    return nativePreview;
+  }
+
+  try {
+    const previewData = await fetchRemoteLinkPreviewData(link.url);
+    if (!previewData) {
+      return null;
+    }
+
+    const { imageUrl, ...data } = previewData;
+    const thumbnailData = imageUrl
+      ? await generateThumbnailLinkPreviewData(imageUrl).catch(() => null)
+      : {};
+
+    return {
+      url: link.url,
+      data: { ...data, ...thumbnailData },
+    };
+  } catch (_error) {
+    return null;
+  }
+}
+
 loader.onFullReady(() => {
   wrapModuleFunction(getABPropConfigValue, (func, ...args) => {
     const [key] = args;
@@ -113,43 +144,5 @@ loader.onFullReady(() => {
         return 7;
     }
     return func(...args);
-  });
-
-  wrapModuleFunction(genMinimalLinkPreview, async (func, ...args) => {
-    const [uri] = args;
-
-    const url = typeof uri === 'string' ? uri : uri.url;
-
-    // eslint-disable-next-line no-async-promise-executor
-    return new Promise(async (resolve) => {
-      try {
-        const previewData = await fetchRemoteLinkPreviewData(url);
-
-        if (!previewData) {
-          throw new Error(`preview not found for ${url}`);
-        }
-
-        const { imageUrl, ...data } = previewData;
-
-        let thumbnailData: any = {};
-        if (imageUrl) {
-          thumbnailData = await generateThumbnailLinkPreviewData(
-            imageUrl
-          ).catch(() => null);
-        }
-
-        const result = {
-          url: url,
-          data: {
-            ...data,
-            ...thumbnailData,
-          },
-        };
-
-        resolve(result);
-      } catch (_error) {
-        resolve(await func(...args));
-      }
-    });
   });
 });
