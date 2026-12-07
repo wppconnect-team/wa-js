@@ -17,17 +17,34 @@
 import { internalEv } from '../../eventEmitter';
 import * as loader from '../../loader';
 import { Cmd } from '../../whatsapp';
+import { isMainLoaded } from '../functions/isMainLoaded';
 
 loader.onInjected(register);
 
 function register() {
+  let emitted = false;
+
   const trigger = async () => {
+    if (emitted) return;
+
+    emitted = true;
     internalEv.emit('conn.main_loaded');
   };
 
-  if (Cmd.isMainLoaded) {
+  /**
+   * When WA-JS is injected into a page that is already loaded the main
+   * interface is ready long before this listener exists, so emit now instead
+   * of waiting for an event that already happened.
+   */
+  if (isMainLoaded()) {
     trigger();
-  } else {
-    Cmd.on('main_loaded', trigger);
+    return;
   }
+
+  /**
+   * Current builds announce the main stream readiness on `Cmd`; older builds
+   * emitted `main_loaded` instead.
+   */
+  Cmd.once('main_loaded', trigger);
+  Cmd.once('main_stream_mode_ready_from_bridge', trigger);
 }
