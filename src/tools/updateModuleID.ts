@@ -93,6 +93,7 @@ async function start() {
             'WAWebGenerateEventCallLink',
             'WAWebGroupGetCommunityParticipantsJob',
             'WAWebBusinessProfileJob',
+            'WAWebProductCollectionsJob',
             'WAWebMediaProduct',
             'WAWebContactTextStatusBridge',
             'WAWebSetPrivacyForOneCategoryAction',
@@ -205,6 +206,12 @@ async function start() {
     'functions.createCollection',
     'functions.deleteCollection',
     'functions.editCollection',
+    // The collection job only exists on WA >= 2.3000.1057xxxxxx; older builds
+    // are served by the legacy bindings above (src/catalog/functions falls back
+    // when the job is unresolved).
+    'functions.createProductCollection',
+    'functions.deleteProductCollection',
+    'functions.editProductCollection',
     // Both forward modules ship in a resource bundle WhatsApp's Bootloader only
     // fetches on demand, so they are legitimately unresolved on a session that
     // never forwards. `WPP.chat.forwardMessage(s)` load it through
