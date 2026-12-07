@@ -15,7 +15,9 @@
  */
 
 import { WPPError } from '../../util';
+import { Wid } from '../../whatsapp';
 import { mexJoinNewsletter } from '../../whatsapp/functions';
+import { toNewsletterId } from './toNewsletterId';
 
 /**
  * Follow/subscribe to a newsletter
@@ -28,8 +30,10 @@ import { mexJoinNewsletter } from '../../whatsapp/functions';
  *
  * @category Newsletter
  */
-export async function follow(id: string): Promise<boolean> {
-  if (!id || !id.includes('@newsletter')) {
+export async function follow(id: string | Wid): Promise<boolean> {
+  const newsletterId = toNewsletterId(id);
+
+  if (!newsletterId || !newsletterId.includes('@newsletter')) {
     throw new WPPError(
       'invalid_newsletter_id',
       'Please provide a valid newsletter ID (must contain @newsletter)'
@@ -37,7 +41,7 @@ export async function follow(id: string): Promise<boolean> {
   }
 
   try {
-    await mexJoinNewsletter(id);
+    await mexJoinNewsletter(newsletterId);
     return true;
   } catch (error: any) {
     // Map specific error codes to friendly messages

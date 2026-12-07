@@ -15,12 +15,14 @@
  */
 
 import { WPPError } from '../../util';
+import { Wid } from '../../whatsapp';
 import {
   getNewsletterSubscribers,
   NewsletterFollower,
 } from '../../whatsapp/functions';
 import { NewsletterGatingUtils } from '../../whatsapp/misc';
 import { NewsletterStore } from '../../whatsapp/stores';
+import { toNewsletterId } from './toNewsletterId';
 
 /**
  * Get subscribers of a newsletter
@@ -45,10 +47,12 @@ import { NewsletterStore } from '../../whatsapp/stores';
  * @category Newsletter
  */
 export async function getSubscribers(
-  id: string,
+  id: string | Wid,
   count?: number
 ): Promise<NewsletterFollower[] | false> {
-  if (!id || !id.includes('newsletter'))
+  const newsletterId = toNewsletterId(id);
+
+  if (!newsletterId || !newsletterId.includes('newsletter'))
     throw new WPPError(
       'send_correctly_newsletter_id',
       'Please, send the correct newsletter ID.'
@@ -60,20 +64,20 @@ export async function getSubscribers(
    * `iAmAdminOrOwner()` and the MEX query answers 401 "Not Authorized"
    * otherwise. Fail with something actionable when we can tell up front.
    */
-  const metadata = NewsletterStore.get(id)?.newsletterMetadata;
+  const metadata = NewsletterStore.get(newsletterId)?.newsletterMetadata;
 
   if (metadata?.iAmAdminOrOwner?.() === false) {
     throw new WPPError(
       'newsletter_subscribers_require_admin',
       'Only an admin or the owner of a newsletter can list its subscribers.',
-      { id }
+      { id: newsletterId }
     );
   }
 
   try {
     const max = NewsletterGatingUtils?.getMaxSubscriberNumber?.();
     const result = await getNewsletterSubscribers(
-      id,
+      newsletterId,
       count ?? (typeof max === 'number' ? max : 100),
       'LIMITED'
     );
