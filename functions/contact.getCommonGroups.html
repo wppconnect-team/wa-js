@@ -17,6 +17,8 @@
 <div class="tsd-signature tsd-anchor-link" id="getcommongroups"><span class="tsd-kind-call-signature">getCommonGroups</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">wid</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <a href="../classes/whatsapp.Wid.html" class="tsd-signature-type tsd-kind-class">Wid</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise" class="tsd-signature-type external" target="_blank">Promise</a><span class="tsd-signature-symbol">&lt;</span><a href="../classes/whatsapp.Wid.html" class="tsd-signature-type tsd-kind-class">Wid</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#getcommongroups" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Get all commons groups for the contact</p>
+<p>Your own contact has no common groups to compare, and a group id is not a
+contact, so both resolve to an empty list instead of throwing.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -30,7 +32,7 @@
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/wppconnect-team/wa-js/blob/main/src/contact/functions/getCommonGroups.ts#L29">src/contact/functions/getCommonGroups.ts:29</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/wppconnect-team/wa-js/blob/main/src/contact/functions/getCommonGroups.ts#L32">src/contact/functions/getCommonGroups.ts:32</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
