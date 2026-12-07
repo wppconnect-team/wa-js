@@ -61,6 +61,9 @@ jobs:
       - name: Test newsletter action and job contracts
         run: npx playwright test tests/newsletter-send.unit.spec.ts tests/chat-find-newsletter.unit.spec.ts --project tests
 
+      - name: Test username validation with a non-string value
+        run: npx playwright test tests/username-input-type.unit.spec.ts --project tests
+
       - name: Test number lookup for aliases resolved to a LID
         run: npx playwright test tests/contact-query-wid-exists.unit.spec.ts --project tests
 
