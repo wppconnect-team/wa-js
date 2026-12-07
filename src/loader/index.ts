@@ -822,6 +822,20 @@ export function injectFallbackModule(
   }
 
   fallbackModules[`fallback_${moduleId}`] = content;
+
+  /**
+   * A finder that ran before this call cached a miss and a cached miss
+   * short-circuits `searchId` until WhatsApp registers more modules, so a
+   * binding resolved as `undefined` would never see the injected module.
+   * Drop only the misses, positive results stay valid.
+   */
+  for (const [condition, found] of searchIdCache) {
+    if (found === null) {
+      searchIdCache.delete(condition);
+      searchIdMissModuleCount.delete(condition);
+      searchIdMissTime.delete(condition);
+    }
+  }
 }
 
 /**
