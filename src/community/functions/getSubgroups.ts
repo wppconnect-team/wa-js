@@ -40,10 +40,23 @@ export function getSubgroups(communityId: string | Wid): Wid[] {
 
   if (groupData.joinedSubgroups?.length > 0) {
     return groupData.joinedSubgroups;
-  } else {
-    const parentGroupData = GroupMetadataStore.get(
-      groupData.parentGroup?.toString()
-    )!;
-    return parentGroupData.joinedSubgroups;
   }
+
+  const parentGroupData = groupData.parentGroup
+    ? GroupMetadataStore.get(groupData.parentGroup.toString())
+    : undefined;
+
+  if (parentGroupData) {
+    // A community can have no subgroups yet, `joinedSubgroups` may be missing
+    return parentGroupData.joinedSubgroups ?? [];
+  }
+
+  if (groupData.isParentGroup || groupData.groupType === 'COMMUNITY') {
+    return groupData.joinedSubgroups ?? [];
+  }
+
+  throw new WPPError(
+    'is_not_community',
+    `GroupId ${communityId?.toString()} is not a community`
+  );
 }
