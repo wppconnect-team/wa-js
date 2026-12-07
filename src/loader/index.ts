@@ -22,6 +22,14 @@ import { LAZY_MODULES, MAX_DISCOVERED_COMPONENTS } from './lazyModules';
 
 const debug = Debug('WA-JS:loader');
 
+// Keep the timers available when the bundle is evaluated. WhatsApp Web
+// can replace the page globals before the Meta loader finishes starting.
+const {
+  setTimeout: scheduleStartupTimeout,
+  setInterval: scheduleStartupInterval,
+  clearInterval: cancelStartupInterval,
+} = globalThis;
+
 /**
  * Is setted true when the loader is injected
  */
@@ -44,19 +52,19 @@ export let isFullReady = false;
 
 export function onInjected(listener: () => void, delay = 0): void {
   internalEv.on('loader.injected', () => {
-    setTimeout(listener, delay);
+    scheduleStartupTimeout(listener, delay);
   });
 }
 
 export function onReady(listener: () => void, delay = 0): void {
   internalEv.on('loader.ready', () => {
-    setTimeout(listener, delay);
+    scheduleStartupTimeout(listener, delay);
   });
 }
 
 export function onFullReady(listener: () => void, delay = 0): void {
   internalEv.on('loader.full_ready', () => {
-    setTimeout(listener, delay);
+    scheduleStartupTimeout(listener, delay);
   });
 }
 
@@ -72,7 +80,7 @@ export let isLoggedIn = false;
  */
 export function onLoggedIn(listener: () => void, delay = 0): void {
   internalEv.on('loader.logged_in', () => {
-    setTimeout(listener, delay);
+    scheduleStartupTimeout(listener, delay);
   });
 }
 
@@ -160,7 +168,7 @@ async function waitUntil<T>(
   let value = predicate();
   if (value) return value;
   while (Date.now() < deadline) {
-    await new Promise((r) => setTimeout(r, delay));
+    await new Promise((r) => scheduleStartupTimeout(r, delay));
     value = predicate();
     if (value) return value;
     delay = Math.min(maxDelay, Math.floor(delay * 1.5));
@@ -199,7 +207,7 @@ async function waitForMetaModulesSettle({
   let lastChangeAt = Date.now();
 
   while (Date.now() < deadline) {
-    await new Promise((r) => setTimeout(r, poll));
+    await new Promise((r) => scheduleStartupTimeout(r, poll));
     const current = moduleCount();
     if (current !== last) {
       last = current;
@@ -258,9 +266,9 @@ function setupMetaLoaderWatcher(global: any): void {
 
   // Fallback poll – cheap safety net if the traps could not be installed
   // or were overwritten with a non-configurable property by the host.
-  const fallbackTimer = setInterval(() => {
+  const fallbackTimer = scheduleStartupInterval(() => {
     if (loaderType !== 'unknown') {
-      clearInterval(fallbackTimer);
+      cancelStartupInterval(fallbackTimer);
       return;
     }
     tryStart();
@@ -268,7 +276,7 @@ function setupMetaLoaderWatcher(global: any): void {
 
   // Stop the fallback after 60s; by then either the loader started or
   // it never will on this page.
-  setTimeout(() => clearInterval(fallbackTimer), 60_000);
+  scheduleStartupTimeout(() => cancelStartupInterval(fallbackTimer), 60_000);
 
   if (!trappedD || !trappedReq) {
     debug('meta loader: setter trap unavailable, relying on fallback poll');
@@ -328,7 +336,7 @@ async function runMetaLoader(global: any): Promise<void> {
 
   if ((window as any).wppForceMainLoad) {
     debug('wppForceMainLoad is set, waiting 5 seconds');
-    await new Promise((resolve) => setTimeout(resolve, 5000));
+    await new Promise((resolve) => scheduleStartupTimeout(resolve, 5000));
   } else {
     debug('waiting main ready');
     await waitMainReady;

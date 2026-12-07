@@ -89,8 +89,12 @@ jobs:
           tests/send-pix-key-message.unit.spec.ts
           --project tests
 
-      - name: Test lazy bundle retry
-        run: npx playwright test tests/loader-lazy-retry.unit.spec.ts --project tests
+      - name: Test loader startup and lazy bundle retry
+        run: >-
+          npx playwright test
+          tests/loader-lazy-retry.unit.spec.ts
+          tests/loader-startup-timers.unit.spec.ts
+          --project tests
 
       - name: Test interaction resource lifecycle and LID compatibility
         run: >-
