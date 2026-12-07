@@ -31,12 +31,18 @@ const createUserWidCompat: (
 ) => Wid | undefined = (user: string, server?: string) => {
   const factory = getWidFactory();
   if (!factory) return undefined;
-  if (typeof factory.createUserWidOrThrow === 'function')
-    return factory.createUserWidOrThrow(user, server);
-  if (typeof factory.createUserWid === 'function')
-    return factory.createUserWid(user, server);
-  if (typeof factory.createWid === 'function')
-    return factory.createWid(server ? `${user}@${server}` : user);
+
+  try {
+    if (typeof factory.createUserWidOrThrow === 'function')
+      return factory.createUserWidOrThrow(user, server);
+    if (typeof factory.createUserWid === 'function')
+      return factory.createUserWid(user, server);
+    if (typeof factory.createWid === 'function')
+      return factory.createWid(server ? `${user}@${server}` : user);
+  } catch {
+    // WhatsApp rejects malformed numbers, which is not a WID
+  }
+
   return undefined;
 };
 
@@ -79,7 +85,11 @@ export function createWid(
   }
 
   if (factory && typeof factory.createWid === 'function') {
-    return factory.createWid(id);
+    try {
+      return factory.createWid(id);
+    } catch {
+      // WhatsApp rejects malformed ids, which is not a WID
+    }
   }
 
   return undefined;
