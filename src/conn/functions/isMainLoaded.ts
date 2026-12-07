@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { Cmd } from '../../whatsapp';
+import { BackendEventBus, Cmd } from '../../whatsapp';
 
 /**
  * Check is main interface is authenticated and loaded, bot not synced
@@ -25,5 +25,14 @@ import { Cmd } from '../../whatsapp';
  * ```
  */
 export function isMainLoaded(): boolean {
-  return Cmd.isMainLoaded;
+  if (typeof Cmd.isMainLoaded === 'boolean') {
+    return Cmd.isMainLoaded;
+  }
+
+  /**
+   * WhatsApp moved the startup flag out of `Cmd`; the backend event bus keeps
+   * it as `isMainStreamReadyMd`. WhatsApp itself waits for this flag before
+   * processing the history sync, so it means the main interface is loaded.
+   */
+  return BackendEventBus?.isMainStreamReadyMd === true;
 }
