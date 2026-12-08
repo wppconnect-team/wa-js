@@ -19,6 +19,8 @@
 <div class="tsd-comment tsd-typography"><p>Remove the leading <code>@</code> from a username, if present</p>
 <p>WhatsApp accepts a prefixed username but logs a warning and reports it, so
 always strip it before handing the value to a native function.</p>
+<p>A username is always a string; <code>null</code>, <code>undefined</code> and other runtime values
+have no username form and normalize to an empty string instead of throwing.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -32,7 +34,7 @@ always strip it before handing the value to a native function.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/wppconnect-team/wa-js/blob/main/src/util/username.ts#L77">src/util/username.ts:77</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/wppconnect-team/wa-js/blob/main/src/util/username.ts#L83">src/util/username.ts:83</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
