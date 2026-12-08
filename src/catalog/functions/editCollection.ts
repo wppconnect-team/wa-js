@@ -14,15 +14,22 @@
  * limitations under the License.
  */
 
+import * as loader from '../../loader';
 import { ProductCatalogSession } from '../../whatsapp';
-import { editCollection as EditCollection } from '../../whatsapp/functions';
+import {
+  editCollection as EditCollection,
+  editProductCollection as EditProductCollection,
+} from '../../whatsapp/functions';
 
 /**
- * Create new collection
+ * Edit a collection
+ *
+ * Current WhatsApp Web builds expose the collection mutations in a lazy
+ * bundle, so this also loads the catalog management module on first use.
  *
  * @example
  * ```javascript
- * const myCatalog = await WPP.catalog.EditCollection('565656589898', { collectionName: 'New Name for collection', productsToAdd: ['5656523223'], productsToRemove: ['5656523232']});
+ * const myCatalog = await WPP.catalog.editCollection('565656589898', { name: 'New Name for collection', productsToAdd: ['5656523223'], productsToRemove: ['5656523232']});
  * ```
  *
  * @return Return collection edited
@@ -36,7 +43,20 @@ export async function editCollection(
   collectionId: string,
   params: paramsEditCollection
 ): Promise<any> {
+  // WA >= 2.3000 ships the collection mutations in a lazy bundle.
+  await loader.ensureLazyModule('WAWebProductCollectionsJob');
+
   const { sessionId } = new ProductCatalogSession(true);
+
+  if (typeof EditProductCollection === 'function') {
+    return await EditProductCollection(
+      collectionId,
+      params.name,
+      params.productsToAdd || [],
+      params.productsToRemove || [],
+      `${sessionId}`
+    );
+  }
 
   return await EditCollection(
     collectionId,

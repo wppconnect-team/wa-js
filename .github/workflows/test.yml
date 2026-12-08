@@ -73,6 +73,9 @@ jobs:
       - name: Test futureproof placeholder messages are not re-emitted
         run: npx playwright test tests/chat-futureproof-placeholder.unit.spec.ts --project tests
 
+      - name: Test catalog collection actions
+        run: npx playwright test tests/catalog-collection-actions.unit.spec.ts --project tests
+
       - name: Test loader miss recovery
         run: npx playwright test tests/loader-negative-cache.unit.spec.ts --project tests
 

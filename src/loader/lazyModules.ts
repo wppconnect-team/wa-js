@@ -184,6 +184,15 @@ export const LAZY_MODULES: {
     ],
     pattern: /VoipCreateCallLink|VoipCallsTab/,
   },
+  // Verified on WA 2.3000.1057683895: a cold session registers neither the
+  // catalog collection job nor the create/delete/update collection mutations.
+  // Bootloading the catalog management flow registers all of them, so the
+  // collection APIs failed with "is not a function" until that screen was
+  // opened. Loading the flow does not open any UI or change the catalog.
+  WAWebProductCollectionsJob: {
+    components: ['WAWebBizCatalogManagementFlow.react'],
+    pattern: /BizCatalogManagementFlow|ProductCatalog.*Flow/,
+  },
 };
 
 /**

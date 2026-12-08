@@ -14,21 +14,37 @@
  * limitations under the License.
  */
 
+import * as loader from '../../loader';
 import { ProductCatalogSession } from '../../whatsapp';
-import { deleteCollection as DeleteCollection } from '../../whatsapp/functions';
+import {
+  deleteCollection as DeleteCollection,
+  deleteProductCollection as DeleteProductCollection,
+} from '../../whatsapp/functions';
 
 /**
  * Delete a collection
  *
+ * Current WhatsApp Web builds expose the collection mutations in a lazy
+ * bundle, so this also loads the catalog management module on first use.
+ *
  * @example
  * ```javascript
- * const myCatalog = await WPP.catalog.deleteCollection("377095767832354");
+ * await WPP.catalog.deleteCollection("377095767832354");
  * ```
  *
  * @return Return sucess or error
  */
 export async function deleteCollection(collectionId: string): Promise<any> {
+  // WA >= 2.3000 ships the collection mutations in a lazy bundle.
+  await loader.ensureLazyModule('WAWebProductCollectionsJob');
+
   const { sessionId } = new ProductCatalogSession(true);
-  await DeleteCollection(collectionId, `${sessionId}`);
+
+  if (typeof DeleteProductCollection === 'function') {
+    await DeleteProductCollection(collectionId, `${sessionId}`);
+  } else {
+    await DeleteCollection(collectionId, `${sessionId}`);
+  }
+
   return 'Collection deleted sucessful';
 }
