@@ -79,6 +79,21 @@ test('returns the subgroups of the parent community for a linked group', () => {
   expect(getSubgroups('111@g.us')).toBe(subgroups);
 });
 
+test('reports the missing parent of a linked group', () => {
+  const getSubgroups = loadGetSubgroups({
+    '111@g.us': { parentGroup: wid('999@g.us') },
+  });
+
+  try {
+    getSubgroups('111@g.us');
+    throw new Error('should have thrown');
+  } catch (error) {
+    expect(error).toBeInstanceOf(WPPError);
+    expect((error as WPPError).code).toBe('group_not_exist');
+    expect((error as Error).message).toContain('999@g.us');
+  }
+});
+
 test('returns an empty list for a community without subgroups', () => {
   const getSubgroups = loadGetSubgroups({
     '999@g.us': { isParentGroup: true },

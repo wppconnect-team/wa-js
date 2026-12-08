@@ -42,11 +42,17 @@ export function getSubgroups(communityId: string | Wid): Wid[] {
     return groupData.joinedSubgroups;
   }
 
-  const parentGroupData = groupData.parentGroup
-    ? GroupMetadataStore.get(groupData.parentGroup.toString())
-    : undefined;
+  if (groupData.parentGroup) {
+    const parentGroupId = groupData.parentGroup.toString();
+    const parentGroupData = GroupMetadataStore.get(parentGroupId);
 
-  if (parentGroupData) {
+    if (!parentGroupData) {
+      throw new WPPError(
+        'group_not_exist',
+        `GroupId ${parentGroupId} not exists`
+      );
+    }
+
     // A community can have no subgroups yet, `joinedSubgroups` may be missing
     return parentGroupData.joinedSubgroups ?? [];
   }
