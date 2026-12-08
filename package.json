@@ -65,7 +65,7 @@
     "buffer": "^6.0.3",
     "compare-versions": "^6.1.1",
     "compressorjs": "^1.4.0",
-    "conventional-changelog-angular": "^9.4.0",
+    "conventional-changelog-angular": "^9.4.1",
     "conventional-changelog-cli": "^5.0.0",
     "debug": "^4.4.3",
     "eslint": "^10.16.0",
