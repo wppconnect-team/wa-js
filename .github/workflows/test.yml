@@ -64,6 +64,9 @@ jobs:
       - name: Test product message sending
         run: npx playwright test tests/chat-send-product-message.unit.spec.ts --project tests
 
+      - name: Test newsletter actions with a Wid id
+        run: npx playwright test tests/newsletter-wid-id.unit.spec.ts --project tests
+
       - name: Test number lookup for aliases resolved to a LID
         run: npx playwright test tests/contact-query-wid-exists.unit.spec.ts --project tests
 
