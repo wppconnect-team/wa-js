@@ -82,6 +82,9 @@ jobs:
       - name: Test native attachment UI preload isolation
         run: npx playwright test tests/loader-media-preload.unit.spec.ts --project tests
 
+      - name: Test membership request failures keep the original error
+        run: npx playwright test tests/membership-request-error-cause.unit.spec.ts --project tests
+
       - name: Test native flow buttons, payments and carousels
         run: >-
           npx playwright test

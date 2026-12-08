@@ -52,10 +52,11 @@ export async function approve(
       participants,
       'Approve'
     );
-  } catch (_error) {
+  } catch (error) {
     throw new WPPError(
       'error_on_accept_membership_request',
-      `Error on accept member on group ${groupId.toString()}`
+      `Error on accept member on group ${groupId.toString()}`,
+      { cause: error }
     );
   }
 }
