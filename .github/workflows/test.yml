@@ -61,6 +61,9 @@ jobs:
       - name: Test newsletter action and job contracts
         run: npx playwright test tests/newsletter-send.unit.spec.ts tests/chat-find-newsletter.unit.spec.ts --project tests
 
+      - name: Test product message sending
+        run: npx playwright test tests/chat-send-product-message.unit.spec.ts --project tests
+
       - name: Test newsletter actions with a Wid id
         run: npx playwright test tests/newsletter-wid-id.unit.spec.ts --project tests
 
@@ -70,6 +73,9 @@ jobs:
       - name: Test history reads without notification replay
         run: npx playwright test tests/chat-get-messages-history.unit.spec.ts --project tests
 
+      - name: Test futureproof placeholder messages are not re-emitted
+        run: npx playwright test tests/chat-futureproof-placeholder.unit.spec.ts --project tests
+
       - name: Test loader miss recovery
         run: npx playwright test tests/loader-negative-cache.unit.spec.ts --project tests
 
@@ -78,6 +84,9 @@ jobs:
 
       - name: Test native attachment UI preload isolation
         run: npx playwright test tests/loader-media-preload.unit.spec.ts --project tests
+
+      - name: Test membership request failures keep the original error
+        run: npx playwright test tests/membership-request-error-cause.unit.spec.ts --project tests
 
       - name: Test native flow buttons, payments and carousels
         run: >-
@@ -92,8 +101,12 @@ jobs:
           tests/send-pix-key-message.unit.spec.ts
           --project tests
 
-      - name: Test lazy bundle retry
-        run: npx playwright test tests/loader-lazy-retry.unit.spec.ts --project tests
+      - name: Test loader startup and lazy bundle retry
+        run: >-
+          npx playwright test
+          tests/loader-lazy-retry.unit.spec.ts
+          tests/loader-startup-timers.unit.spec.ts
+          --project tests
 
       - name: Test interaction resource lifecycle and LID compatibility
         run: >-

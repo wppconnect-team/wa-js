@@ -15,7 +15,7 @@
  */
 
 import { assertGetChat, assertWid } from '../../assert';
-import { Wid } from '../../whatsapp';
+import { MuteUtils, Wid } from '../../whatsapp';
 
 /**
  * Check if is possible to mute this chat
@@ -32,5 +32,22 @@ export function canMute(chatId: string | Wid): boolean {
 
   const chat = assertGetChat(wid);
 
-  return chat.mute.canMute();
+  /**
+   * WhatsApp removed `canMute` from the chat mute model and moved the check to
+   * WAWebMuteUtils, so keep reading the model method while older builds still
+   * provide it.
+   *
+   * TODO: remove when no supported WhatsApp Web version has `mute.canMute`
+   */
+  const legacyCanMute = (chat as any).mute?.canMute;
+
+  if (typeof legacyCanMute === 'function') {
+    return legacyCanMute.call(chat.mute);
+  }
+
+  if (typeof MuteUtils?.canMute === 'function') {
+    return MuteUtils.canMute(chat);
+  }
+
+  return false;
 }
