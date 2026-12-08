@@ -64,6 +64,9 @@ jobs:
       - name: Test product message sending
         run: npx playwright test tests/chat-send-product-message.unit.spec.ts --project tests
 
+      - name: Test newsletter actions with a Wid id
+        run: npx playwright test tests/newsletter-wid-id.unit.spec.ts --project tests
+
       - name: Test username validation with a non-string value
         run: npx playwright test tests/username-input-type.unit.spec.ts --project tests
 
@@ -75,6 +78,9 @@ jobs:
 
       - name: Test futureproof placeholder messages are not re-emitted
         run: npx playwright test tests/chat-futureproof-placeholder.unit.spec.ts --project tests
+
+      - name: Test catalog collection actions
+        run: npx playwright test tests/catalog-collection-actions.unit.spec.ts --project tests
 
       - name: Test loader miss recovery
         run: npx playwright test tests/loader-negative-cache.unit.spec.ts --project tests
@@ -167,6 +173,9 @@ jobs:
 
       - name: Test community participant lazy loading
         run: npx playwright test tests/loader-community-participants.unit.spec.ts --project tests
+
+      - name: Test community subgroup lookup
+        run: npx playwright test tests/community-subgroups.unit.spec.ts --project tests
 
       - name: Test list mutations
         run: npx playwright test tests/lists-mutations.unit.spec.ts --project tests

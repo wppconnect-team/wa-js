@@ -140,6 +140,7 @@ export * from './prepRawMedia';
 export * from './processRawAudioVideo';
 export * from './processRawMedia';
 export * from './processRawSticker';
+export * from './productCollectionsJob';
 export * from './products';
 export * from './productVisibilitySet';
 export * from './profilePic';

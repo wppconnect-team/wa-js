@@ -15,7 +15,9 @@
  */
 
 import { WPPError } from '../../util';
+import { Wid } from '../../whatsapp';
 import { mexLeaveNewsletter } from '../../whatsapp/functions';
+import { toNewsletterId } from './toNewsletterId';
 
 /**
  * Unfollow/unsubscribe from a newsletter
@@ -28,8 +30,10 @@ import { mexLeaveNewsletter } from '../../whatsapp/functions';
  *
  * @category Newsletter
  */
-export async function unfollow(id: string): Promise<boolean> {
-  if (!id || !id.includes('@newsletter')) {
+export async function unfollow(id: string | Wid): Promise<boolean> {
+  const newsletterId = toNewsletterId(id);
+
+  if (!newsletterId || !newsletterId.includes('@newsletter')) {
     throw new WPPError(
       'invalid_newsletter_id',
       'Please provide a valid newsletter ID (must contain @newsletter)'
@@ -37,7 +41,7 @@ export async function unfollow(id: string): Promise<boolean> {
   }
 
   try {
-    await mexLeaveNewsletter(id);
+    await mexLeaveNewsletter(newsletterId);
     return true;
   } catch (error: any) {
     // Error 400 means already unfollowed - treat as success (idempotent)

@@ -15,7 +15,9 @@
  */
 
 import { WPPError } from '../../util';
+import { Wid } from '../../whatsapp';
 import { deleteNewsletter } from '../../whatsapp/functions';
+import { toNewsletterId } from './toNewsletterId';
 
 /**
  * Delete a newsletter
@@ -27,14 +29,16 @@ import { deleteNewsletter } from '../../whatsapp/functions';
  *
  * @category Newsletter
  */
-export async function destroy(id: string): Promise<boolean> {
-  if (!id || !id.includes('newsletter'))
+export async function destroy(id: string | Wid): Promise<boolean> {
+  const newsletterId = toNewsletterId(id);
+
+  if (!newsletterId || !newsletterId.includes('newsletter'))
     throw new WPPError(
       'send_correctly_newsletter_id',
       'Please, send the correct newsletter ID.'
     );
   try {
-    return await deleteNewsletter(id);
+    return await deleteNewsletter(newsletterId);
   } catch (_error) {
     return false;
   }
