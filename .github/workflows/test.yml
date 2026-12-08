@@ -67,6 +67,9 @@ jobs:
       - name: Test newsletter actions with a Wid id
         run: npx playwright test tests/newsletter-wid-id.unit.spec.ts --project tests
 
+      - name: Test username validation with a non-string value
+        run: npx playwright test tests/username-input-type.unit.spec.ts --project tests
+
       - name: Test number lookup for aliases resolved to a LID
         run: npx playwright test tests/contact-query-wid-exists.unit.spec.ts --project tests
 

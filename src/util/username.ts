@@ -62,11 +62,17 @@ export type UsernameValidationResult =
   | { isValid: true }
   | { isValid: false; errorType: UsernameValidationErrorType };
 
+type UsernameInputValidationResult =
+  UsernameValidationResult | { isValid: false; errorType: 'INVALID_TYPE' };
+
 /**
  * Remove the leading `@` from a username, if present
  *
  * WhatsApp accepts a prefixed username but logs a warning and reports it, so
  * always strip it before handing the value to a native function.
+ *
+ * A username is always a string; `null`, `undefined` and other runtime values
+ * have no username form and normalize to an empty string instead of throwing.
  *
  * @example
  * ```javascript
@@ -75,6 +81,10 @@ export type UsernameValidationResult =
  * ```
  */
 export function stripUsernamePrefix(username: string): string {
+  if (typeof username !== 'string') {
+    return '';
+  }
+
   return username.startsWith('@') ? username.slice(1) : username;
 }
 
@@ -83,13 +93,27 @@ export function stripUsernamePrefix(username: string): string {
  *
  * The `@` prefix is stripped before validating.
  *
+ * A non-string input returns `INVALID_TYPE`. String inputs retain the
+ * existing validation result.
+ *
  * @example
  * ```javascript
  * validateUsername('someusername'); // { isValid: true }
  * validateUsername('ab');           // { isValid: false, errorType: 'INVALID_LENGTH' }
+ * validateUsername(123);            // { isValid: false, errorType: 'INVALID_TYPE' }
  * ```
  */
-export function validateUsername(username: string): UsernameValidationResult {
+export function validateUsername(username: string): UsernameValidationResult;
+export function validateUsername(
+  username: unknown
+): UsernameInputValidationResult;
+export function validateUsername(
+  username: unknown
+): UsernameInputValidationResult {
+  if (typeof username !== 'string') {
+    return { isValid: false, errorType: 'INVALID_TYPE' };
+  }
+
   const value = stripUsernamePrefix(username);
   const lower = value.toLowerCase();
 
@@ -129,7 +153,10 @@ export function validateUsername(username: string): UsernameValidationResult {
 
 /**
  * Check whether a value is a valid username key (a 4 digit numeric PIN)
+ *
+ * Only strings can be keys: `RegExp#test` would otherwise coerce a number
+ * such as `1234` to `'1234'` and accept a PIN that is not a string.
  */
 export function isUsernameKey(key: string): boolean {
-  return USERNAME_KEY.test(key);
+  return typeof key === 'string' && USERNAME_KEY.test(key);
 }
