@@ -109,6 +109,10 @@ export {
   sendLocationMessage,
 } from './sendLocationMessage';
 export { sendPixKeyMessage } from './sendPixKeyMessage';
+export {
+  ProductMessageOptions,
+  sendProductMessage,
+} from './sendProductMessage';
 export { sendRawMessage } from './sendRawMessage';
 export { sendReactionToMessage } from './sendReactionToMessage';
 export {

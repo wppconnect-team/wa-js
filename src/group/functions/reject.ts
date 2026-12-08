@@ -52,10 +52,11 @@ export async function reject(
       participants,
       'Reject'
     );
-  } catch (_error) {
+  } catch (error) {
     throw new WPPError(
       'error_on_reject_membership_request',
-      `Error on reject member on group ${groupId.toString()}`
+      `Error on reject member on group ${groupId.toString()}`,
+      { cause: error }
     );
   }
 }

@@ -50,7 +50,6 @@ const INVALID_DOMAIN_SUFFIXES = [
 const INVALID_WORDS = ['whatsapp', 'instagram', 'facebook', 'oculus'];
 
 export type UsernameValidationErrorType =
-  | 'INVALID_TYPE'
   | 'INVALID_CHARACTER'
   | 'INVALID_LENGTH'
   | 'INVALID_NO_LETTERS'
@@ -62,6 +61,9 @@ export type UsernameValidationErrorType =
 export type UsernameValidationResult =
   | { isValid: true }
   | { isValid: false; errorType: UsernameValidationErrorType };
+
+type UsernameInputValidationResult =
+  UsernameValidationResult | { isValid: false; errorType: 'INVALID_TYPE' };
 
 /**
  * Remove the leading `@` from a username, if present
@@ -91,9 +93,8 @@ export function stripUsernamePrefix(username: string): string {
  *
  * The `@` prefix is stripped before validating.
  *
- * The validator never throws: a value that is not a string — for example a
- * `Wid` passed by mistake — is reported as `INVALID_TYPE`, so callers can
- * handle it like any other validation failure.
+ * A non-string input returns `INVALID_TYPE`. String inputs retain the
+ * existing validation result.
  *
  * @example
  * ```javascript
@@ -102,7 +103,13 @@ export function stripUsernamePrefix(username: string): string {
  * validateUsername(123);            // { isValid: false, errorType: 'INVALID_TYPE' }
  * ```
  */
-export function validateUsername(username: string): UsernameValidationResult {
+export function validateUsername(username: string): UsernameValidationResult;
+export function validateUsername(
+  username: unknown
+): UsernameInputValidationResult;
+export function validateUsername(
+  username: unknown
+): UsernameInputValidationResult {
   if (typeof username !== 'string') {
     return { isValid: false, errorType: 'INVALID_TYPE' };
   }
