@@ -14,10 +14,13 @@
  * limitations under the License.
  */
 
-import { ContactStore, functions, Wid } from '../../whatsapp';
+import { ChatModel, ContactStore, functions, Wid } from '../../whatsapp';
 
 /**
  * Get all commons groups for the contact
+ *
+ * Your own contact has no common groups to compare, and a group id is not a
+ * contact, so both resolve to an empty list instead of throwing.
  *
  * @example
  * ```javascript
@@ -26,13 +29,24 @@ import { ContactStore, functions, Wid } from '../../whatsapp';
  *
  * @category Contact
  */
-export async function getCommonGroups(wid: Wid | string) {
+export async function getCommonGroups(wid: Wid | string): Promise<Wid[]> {
   const contact = ContactStore.get(wid);
 
-  if (!contact) {
+  if (!contact || !contact.id.isUser()) {
     return [];
   }
 
-  const groups = await functions.findCommonGroups(contact);
+  const groups: {
+    getModelsArray(): ChatModel[];
+  } | null = await functions.findCommonGroups(contact);
+
+  /**
+   * WhatsApp answers with no collection for your own contact: there is no
+   * second account to compare the groups with.
+   */
+  if (!groups) {
+    return [];
+  }
+
   return groups.getModelsArray().map((g) => g.id);
 }

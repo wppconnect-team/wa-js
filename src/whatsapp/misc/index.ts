@@ -42,6 +42,7 @@ export * from './MediaUtils';
 export * from './MexClient';
 export * from './MsgKey';
 export * from './MsgLoad';
+export * from './MuteUtils';
 export * from './NetworkStatus';
 export * from './NewsletterGatingUtils';
 export * from './OpaqueData';
