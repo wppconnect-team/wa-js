@@ -17,6 +17,7 @@
 import { WPPError } from '../../util';
 import { MsgKey, Wid } from '../../whatsapp';
 import { getVotes as GetVotes } from '../../whatsapp/functions';
+import { SelectedPollOptions } from '../types';
 import { getMessageById } from './getMessageById';
 
 /**
@@ -31,7 +32,7 @@ export async function getVotes(id: string | MsgKey): Promise<{
   msgId: MsgKey;
   chatId: Wid;
   votes: {
-    selectedOptions: number[];
+    selectedOptions: SelectedPollOptions;
     timestamp: number;
     sender: Wid;
   }[];
@@ -50,16 +51,18 @@ export async function getVotes(id: string | MsgKey): Promise<{
   }
 
   const votes = await GetVotes([msgKey]);
-  const returnData = {
+  const returnData: {
+    msgId: MsgKey;
+    chatId: Wid;
+    votes: {
+      selectedOptions: SelectedPollOptions;
+      timestamp: number;
+      sender: Wid;
+    }[];
+  } = {
     msgId: msgKey,
     chatId: msgKey.remote,
-    votes: <
-      {
-        selectedOptions: number[];
-        timestamp: number;
-        sender: Wid;
-      }[]
-    >[],
+    votes: [],
   };
   for (const vote of votes) {
     const arr = {

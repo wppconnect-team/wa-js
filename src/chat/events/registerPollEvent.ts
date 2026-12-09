@@ -19,6 +19,7 @@ import * as loader from '../../loader';
 import { wrapModuleFunction } from '../../whatsapp/exportModule';
 import { upsertVotes } from '../../whatsapp/functions';
 import { getMessageById } from '../functions';
+import { SelectedPollOptions } from '../types';
 
 loader.onFullReady(register);
 
@@ -35,7 +36,7 @@ function register() {
         }
 
         const msg = await getMessageById(d.parentMsgKey);
-        const selectedOptions: any = [];
+        const selectedOptions: SelectedPollOptions = [];
 
         for (const opt of d.selectedOptionLocalIds) {
           selectedOptions[opt] = msg.pollOptions.filter(

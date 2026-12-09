@@ -152,4 +152,30 @@ export interface SendMessageReturn {
   sendMsgResult: SendMsgResultObject | null;
 }
 
+export interface PollOption {
+  /** The option text shown in the poll. */
+  name: string;
+  /** Zero-based position of the option inside the poll creation message. */
+  localId: number;
+}
+
+/**
+ * Selected options of a poll vote.
+ *
+ * The array is indexed by {@link PollOption.localId}, so it may be sparse:
+ * a vote for the third option only has a value at index `2`. Always check the
+ * entries before using them.
+ *
+ * @example
+ * ```javascript
+ * WPP.on('chat.poll_response', (vote) => {
+ *   const names = vote.selectedOptions
+ *     .filter((option) => option != null)
+ *     .map((option) => option.name);
+ *   console.log(names);
+ * });
+ * ```
+ */
+export type SelectedPollOptions = (PollOption | undefined)[];
+
 export type RawMessage = ModelPropertiesContructor<MsgModel>;

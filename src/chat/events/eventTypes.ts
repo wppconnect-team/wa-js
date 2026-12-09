@@ -22,6 +22,7 @@ import {
   MsgModel,
   Wid,
 } from '../../whatsapp';
+import { SelectedPollOptions } from '../types';
 
 export interface ChatFilter {
   kind?: ChatSearchFilter | null;
@@ -228,7 +229,7 @@ export interface ChatEventTypes {
   'chat.poll_response': {
     msgId: MsgKey;
     chatId: Wid;
-    selectedOptions: number[];
+    selectedOptions: SelectedPollOptions;
     timestamp: number;
     sender: Wid;
   };
