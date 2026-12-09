@@ -38,7 +38,12 @@ export { getNotes } from './getNotes';
 export { getPlatformFromMessage } from './getPlatformFromMessage';
 export { getQuotedMsg } from './getQuotedMsg';
 export { getQuotedMsgKey } from './getQuotedMsgKey';
-export { getReactions } from './getReactions';
+export {
+  getReactions,
+  GetReactionsResult,
+  ReactionEntry,
+  ReactionGroup,
+} from './getReactions';
 export { getUnreadChats } from './getUnreadChats';
 export { getVotes } from './getVotes';
 export { keepMessage } from './keepMessage';

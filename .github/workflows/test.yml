@@ -55,6 +55,9 @@ jobs:
       - name: Test unread action version compatibility
         run: npx playwright test tests/chat-mark-is-unread.unit.spec.ts --project tests
 
+      - name: Test reaction sender fields
+        run: npx playwright test tests/chat-reactions-sender.unit.spec.ts --project tests
+
       - name: Test pin message version compatibility
         run: npx playwright test tests/chat-pin-msg.unit.spec.ts --project tests
 
