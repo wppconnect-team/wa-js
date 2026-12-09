@@ -15,8 +15,38 @@
  */
 
 import { createWid } from '../../util';
-import { MsgKey } from '../../whatsapp';
+import { MsgKey, Wid } from '../../whatsapp';
 import { getReactions as GetReaction } from '../../whatsapp/functions';
+
+export interface ReactionEntry {
+  id: MsgKey;
+  msgId: MsgKey;
+  orphan: number;
+  reactionText: string;
+  read: boolean;
+  /** The user who reacted. */
+  senderUserJid: Wid;
+  /**
+   * Same value as {@link ReactionEntry.senderUserJid}.
+   *
+   * Historical name kept so existing callers keep working; prefer
+   * `senderUserJid`.
+   */
+  sender: Wid;
+  timestamp: number;
+}
+
+export interface ReactionGroup {
+  aggregateEmoji: string;
+  hasReactionByMe: boolean;
+  senders: ReactionEntry[];
+}
+
+export interface GetReactionsResult {
+  /** Only present when the logged in account reacted to the message. */
+  reactionByMe?: ReactionEntry;
+  reactions: ReactionGroup[];
+}
 
 /**
  * Get all reactions in a message
@@ -27,63 +57,36 @@ import { getReactions as GetReaction } from '../../whatsapp/functions';
  * @category Chat
  */
 
-export async function getReactions(msgId: string): Promise<{
-  reactionByMe: {
-    id: MsgKey;
-    orphan: number;
-    msgId: MsgKey;
-    reactionText: string;
-    read: boolean;
-    senderUserJid: string;
-    timestamp: number;
-  };
-  reactions: {
-    aggregateEmoji: string;
-    hasReactionByMe: boolean;
-    senders: {
-      id: MsgKey;
-      orphan: number;
-      msgId: MsgKey;
-      reactionText: string;
-      read: boolean;
-      senderUserJid: string;
-      timestamp: number;
-    }[];
-  }[];
-}> {
+export async function getReactions(msgId: string): Promise<GetReactionsResult> {
   const reactions = await GetReaction(msgId);
 
-  const returnData: any = [];
+  const toEntry = (e: any): ReactionEntry => {
+    const sender = createWid(e.senderUserJid)!;
+
+    return {
+      id: e.msgKey as MsgKey,
+      msgId: e.parentMsgKey as MsgKey,
+      orphan: e.orphan as number,
+      reactionText: e.reactionText as string,
+      read: e.read as boolean,
+      senderUserJid: sender,
+      sender,
+      timestamp: e.timestamp as number,
+    };
+  };
+
+  const returnData: ReactionGroup[] = [];
   for (const d of reactions.reactions) {
-    const data = {
+    returnData.push({
       aggregateEmoji: d.aggregateEmoji,
       hasReactionByMe: d.hasReactionByMe,
-      senders: <any>[],
-    };
-    for (const e of d.senders) {
-      data.senders.push({
-        id: e.msgKey as MsgKey,
-        msgId: e.parentMsgKey,
-        reactionText: e.reactionText,
-        read: e.read,
-        sender: createWid(e.senderUserJid)!,
-        orphan: e.orphan,
-        timestamp: e.timestamp,
-      });
-    }
-    returnData.push(data);
+      senders: d.senders.map(toEntry),
+    });
   }
+
   return {
     reactionByMe: reactions.reactionByMe
-      ? <any>{
-          id: reactions.reactionByMe.msgKey as MsgKey,
-          orphan: reactions.reactionByMe.orphan as number,
-          msgId: reactions.reactionByMe.parentMsgKey as MsgKey,
-          reactionText: reactions.reactionByMe.reactionText as string,
-          read: reactions.reactionByMe.read as boolean,
-          senderUserJid: createWid(reactions.reactionByMe.senderUserJid)!,
-          timestamp: reactions.reactionByMe.timestamp as number,
-        }
+      ? toEntry(reactions.reactionByMe)
       : undefined,
     reactions: returnData,
   };
