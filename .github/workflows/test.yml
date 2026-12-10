@@ -25,7 +25,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7.2.0
         with:
-          node-version: 26.14.0
+          node-version: 26.15.0
 
       - name: Get npm cache directory
         id: npm-cache
@@ -252,7 +252,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7.2.0
         with:
-          node-version: 26.14.0
+          node-version: 26.15.0
 
       - name: Get npm cache directory
         id: npm-cache
