@@ -19,6 +19,19 @@ import { ContactModel, functions } from '../whatsapp';
 
 loader.onLoggedIn(applyPatch);
 
+/**
+ * getUserhash was removed from WAWebContactGetters in WA ~2.3000.1043126001,
+ * reimplement the same logic using WAMd5 when it is missing. Read it from that
+ * module: searching for a missing function loads every WhatsApp module.
+ */
+function getUserhash(contact: ContactModel) {
+  const native = loader.loadModule('WAWebContactGetters')?.getUserhash;
+  if (typeof native === 'function') return native(contact);
+  return contact.id.isUser()
+    ? functions.md5((contact.id.user || '') + 'WA_ADD_NOTIF')
+    : null;
+}
+
 function applyPatch() {
   const funcs: {
     [key: string]: (...args: any[]) => any;
@@ -30,14 +43,7 @@ function applyPatch() {
     displayNameOrPnForLid: functions.getDisplayNameOrPnForLid,
     formattedPhone: functions.getFormattedPhone,
     userid: functions.getUserid,
-    // getUserhash was removed from WAWebContactGetters in WA ~2.3000.1043126001,
-    // reimplement the same logic using WAMd5 when it is missing
-    userhash:
-      functions.getUserhash ??
-      ((contact: ContactModel) =>
-        contact.id.isUser()
-          ? functions.md5((contact.id.user || '') + 'WA_ADD_NOTIF')
-          : null),
+    userhash: getUserhash,
     searchName: functions.getSearchName,
     searchVerifiedName: functions.getSearchVerifiedName,
     header: functions.getHeader,

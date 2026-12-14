@@ -45,6 +45,7 @@ import {
   createOrder,
   updateCart,
 } from '../../whatsapp/functions';
+import { ensureCartActions } from '../ensureCartActions';
 import { clear, getThumbFromCart } from './';
 
 export async function submit(
@@ -68,6 +69,7 @@ export async function submit(
       }
     );
   }
+  await ensureCartActions();
   const chat = await assertFindChat(createWid(wid!)!);
   const order = await createOrder(chat.id, cart.cartItemCollection.toArray());
 

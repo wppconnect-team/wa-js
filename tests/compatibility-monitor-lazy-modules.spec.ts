@@ -46,6 +46,7 @@ test('compatibility bindings resolve on a cold WhatsApp page', async () => {
       ['WAWebGenerateEventCallLink', 'createEventCallLink'],
       ['WAWebGroupGetCommunityParticipantsJob', 'getCommunityParticipants'],
       ['WAWebSetPrivacyForOneCategoryAction', 'setPrivacyForOneCategory'],
+      ['WAWebBizCartBridge', 'updateCart'],
       ['WAWebBusinessProfileJob', 'editBusinessProfile'],
       ['WAWebBusinessProfileJob', 'updateCartEnabled'],
       ['WAWebMediaProduct', 'uploadProductImage'],

@@ -92,6 +92,7 @@ async function start() {
           for (const moduleId of [
             'WAWebGenerateEventCallLink',
             'WAWebGroupGetCommunityParticipantsJob',
+            'WAWebBizCartBridge',
             'WAWebBusinessProfileJob',
             'WAWebProductCollectionsJob',
             'WAWebMediaProduct',

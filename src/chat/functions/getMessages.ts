@@ -138,7 +138,10 @@ export async function getMessages(
 
   // Build params object - use different structure for legacy vs new API
   // TODO: Remove legacy API support after 2026-06-26
-  const useLegacyAPI = typeof msgFindQuery === 'function';
+  // Look for the new API first: searching for the removed one loads every module
+  const useLegacyAPI =
+    typeof msgFindByDirection !== 'function' &&
+    typeof msgFindQuery === 'function';
 
   // Legacy API uses MsgKey with added properties
   // New API uses { anchor: MsgKey, count: number }

@@ -14,12 +14,19 @@
  * limitations under the License.
  */
 
-import { exportModule } from '../exportModule';
+import { loadModule } from '../../loader';
 
+/**
+ * Gone from every published version since WA 2.3000.1050308434.
+ *
+ * @whatsapp WAWebListsLabelGatingUtils
+ */
 export declare function labelsEditingEnabled(): boolean;
 
-exportModule(
-  exports,
-  { labelsEditingEnabled: 'labelsEditingEnabled' },
-  (m) => m.labelsEditingEnabled && m.smartFiltersEnabled
-);
+// Read it from the module that keeps its sibling gates instead of searching
+// for it: looking for a missing function loads every WhatsApp module.
+Object.defineProperty(exports, 'labelsEditingEnabled', {
+  enumerable: true,
+  configurable: true,
+  get: () => loadModule('WAWebListsLabelGatingUtils')?.labelsEditingEnabled,
+});

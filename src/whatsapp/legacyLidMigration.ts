@@ -15,18 +15,38 @@
  */
 
 import * as loader from '../loader';
+import { KNOWN_MODULE_IDS } from '../loader/knownModuleIds';
 import { WPPError } from '../util';
 import { exportModule, wrapModuleFunction } from './exportModule';
 
 const guarded = new WeakSet<object>();
 // searchId caches by predicate identity; keep repeated state reads bounded.
-const hasLegacyGetter: loader.SearchModuleCondition = (m, id) =>
+const hasMigrationUtils: loader.SearchModuleCondition = (m, id) =>
   !id.startsWith('fallback_') &&
-  typeof m.Lid1X1MigrationUtils?.isLidMigrated === 'function';
+  (typeof m.Lid1X1MigrationUtils?.isLidMigrated === 'function' ||
+    typeof m.Lid1X1MigrationUtils?.isPureLidSyncDSession === 'function');
+
+/**
+ * Find the migration utils, then look for the legacy getter in them. Searching
+ * for the getter itself loads every module on versions that removed it.
+ */
+function findLegacyModuleId(): string | null {
+  const moduleId = loader.searchId(
+    hasMigrationUtils,
+    false,
+    undefined,
+    KNOWN_MODULE_IDS.Lid1X1MigrationUtils
+  );
+  if (!moduleId) return null;
+  const { Lid1X1MigrationUtils } = loader.loadModule(moduleId);
+  return typeof Lid1X1MigrationUtils.isLidMigrated === 'function'
+    ? moduleId
+    : null;
+}
 
 /** TODO: remove when versions exposing the legacy getter leave wa-version/html. */
 export function guardLegacyLidMigration(): void {
-  const moduleId = loader.searchId(hasLegacyGetter);
+  const moduleId = findLegacyModuleId();
   if (!moduleId) return;
   const native = loader.loadModule(moduleId).Lid1X1MigrationUtils;
   if (guarded.has(native)) return;
@@ -51,7 +71,7 @@ export function guardLegacyLidMigration(): void {
 
 export function readLegacyLidMigration(): boolean {
   guardLegacyLidMigration();
-  const moduleId = loader.searchId(hasLegacyGetter);
+  const moduleId = findLegacyModuleId();
   if (!moduleId) {
     throw new WPPError(
       'legacy_lid_migration_unavailable',

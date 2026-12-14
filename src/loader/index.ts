@@ -188,11 +188,14 @@ async function waitUntil<T>(
  * `isFullReady`/`isReady` never become true (root cause of #3419 / #3481).
  *
  * Waiting for the module set to settle lets those callbacks see live modules.
+ *
+ * Counting lists every module (about 1.5 ms for 15,000), so poll only a few
+ * times per quiet window.
  */
 async function waitForMetaModulesSettle({
   quiet = 750,
   timeout = 20_000,
-  poll = 100,
+  poll = 250,
 }: { quiet?: number; timeout?: number; poll?: number } = {}): Promise<void> {
   const moduleCount = (): number => {
     try {
@@ -624,6 +627,21 @@ function candidatesForHint(hint: string | RegExp): string[] {
   return candidates || [];
 }
 
+function matchesKnownModule(
+  condition: SearchModuleCondition,
+  moduleId: string
+): boolean {
+  if (loaderType !== 'meta') {
+    return false;
+  }
+  try {
+    const module = loadModule(moduleId);
+    return module != null && !!condition(module, moduleId);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Return the module id from a search function
  * @param condition Function for compare the modules
@@ -632,11 +650,15 @@ function candidatesForHint(hint: string | RegExp): string[] {
  *             (e.g. "MsgCollection" or /^WAWebMsg/). When provided,
  *             matching modules are tried first; on miss we fall back to a
  *             full scan.
+ * @param knownId Module id expected to match. It is checked on its own before
+ *             anything else, because listing and loading every WhatsApp module
+ *             is what makes a search slow.
  */
 export function searchId(
   condition: SearchModuleCondition,
   reverse = false,
-  hint?: string | RegExp
+  hint?: string | RegExp,
+  knownId?: string
 ): string | null {
   // Check cache first. Positive results are stable; a cached null is only
   // trustworthy while no new modules have registered and the Meta miss is
@@ -644,6 +666,10 @@ export function searchId(
   const cached = searchIdCache.get(condition);
   if (cached) {
     return cached;
+  }
+  if (knownId && matchesKnownModule(condition, knownId)) {
+    searchIdCache.set(condition, knownId);
+    return knownId;
   }
   if (cached === null) {
     if (
@@ -747,13 +773,15 @@ export function searchId(
  * @param condition Function for compare the modules
  * @param reverse Search in reverse order
  * @param hint Optional name-token or regex to narrow the candidate set.
+ * @param knownId Module id expected to match, checked before anything else.
  */
 export function search<T = any>(
   condition: SearchModuleCondition,
   reverse = false,
-  hint?: string | RegExp
+  hint?: string | RegExp,
+  knownId?: string
 ): T | null {
-  const moduleId = searchId(condition, reverse, hint);
+  const moduleId = searchId(condition, reverse, hint, knownId);
 
   if (!moduleId) {
     return null;

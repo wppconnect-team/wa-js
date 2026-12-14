@@ -20,6 +20,7 @@ import { wrapShouldAppearFunction } from '../chat/functions/setChatList';
 import { trackException } from '../gtag';
 import * as loader from '../loader';
 import { IGNORE_FAIL_MODULES } from '../loader/blacklist';
+import { KNOWN_MODULE_IDS } from '../loader/knownModuleIds';
 import { InferArgs, InferReturn, wrapFunction } from '../util';
 
 const debug = Debug('WA-JS:export');
@@ -103,7 +104,12 @@ export function exportModule(
         let valueFn: any = undefined;
         let functionPath: string | undefined = undefined;
 
-        const moduleId = loader.searchId(condition);
+        const moduleId = loader.searchId(
+          condition,
+          false,
+          undefined,
+          KNOWN_MODULE_IDS[name]
+        );
 
         if (!moduleId) {
           const description = `Module ${name} was not found with ${condition.toString()}`;
