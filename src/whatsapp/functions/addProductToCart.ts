@@ -14,45 +14,31 @@
  * limitations under the License.
  */
 
-import { exportModule } from '../exportModule';
+import { exportCartAction } from '../cartActions';
 import { ProductModel } from '../models';
 
+/**
+ * Always a function: loads WhatsApp's cart bundle on first call and rejects
+ * with `cart_actions_unavailable` if the action is not available.
+ */
 export declare function addProductToCart(product: ProductModel): Promise<{
   newCount: number;
   status: 'SUCCESS' | 'QUANTITY_LIMIT_REACHED';
   totalCartCount: number;
 }>;
 
+/** Always a function, see {@link addProductToCart}. */
 export declare function updateProductQuantityCart(
   product: ProductModel,
   quantity: number
 ): Promise<any>;
 
+/** Always a function, see {@link addProductToCart}. */
 export declare function deleteProductFromCart(
   chatId: string,
   productId: string
 ): Promise<any>;
 
-exportModule(
-  exports,
-  {
-    addProductToCart: 'addProductToCart',
-  },
-  (m) => m.addProductToCart
-);
-
-exportModule(
-  exports,
-  {
-    updateProductQuantityCart: 'default',
-  },
-  (m) => m.default?.displayName?.includes('BizUpdateProductQuantityCartAction')
-);
-
-exportModule(
-  exports,
-  {
-    deleteProductFromCart: 'default',
-  },
-  (m) => m.default?.displayName?.includes('BizDeleteProductFromCartAction')
-);
+exportCartAction(exports, 'addProductToCart');
+exportCartAction(exports, 'updateProductQuantityCart');
+exportCartAction(exports, 'deleteProductFromCart');

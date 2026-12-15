@@ -14,18 +14,15 @@
  * limitations under the License.
  */
 
-import { exportModule } from '../exportModule';
+import { exportCartAction } from '../cartActions';
 import { CartModel } from '../models';
 
 /**
+ * Always a function: loads WhatsApp's cart bundle on first call and rejects
+ * with `cart_actions_unavailable` if the action is not available.
+ *
  * @whatsapp 990553
  */
 export declare function updateCart(cart: CartModel, c?: number): Promise<void>;
 
-exportModule(
-  exports,
-  {
-    updateCart: 'updateCart',
-  },
-  (m) => m.updateCart
-);
+exportCartAction(exports, 'updateCart');

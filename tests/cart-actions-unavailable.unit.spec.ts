@@ -53,6 +53,186 @@ const errorCode = (promise: Promise<unknown>) =>
     (error) => error.code
   );
 
+const KNOWN_MODULE_IDS = {
+  addProductToCart: 'WAWebBizAddProductToCartAction',
+  updateProductQuantityCart: 'WAWebBizUpdateProductQuantityCartAction',
+  deleteProductFromCart: 'WAWebBizDeleteProductFromCartAction',
+  updateCart: 'WAWebBizCartBridge',
+};
+
+/**
+ * src/whatsapp/cartActions.ts over fictional WhatsApp modules that only exist
+ * once the cart bundle has loaded, plus the public exports built on it.
+ */
+function cartActions({
+  bundleLoads,
+  alreadyLoaded = [],
+  missing = [],
+}: {
+  /** Whether fetching the cart bundle works. */
+  bundleLoads: boolean;
+  /** Modules that are loaded before any cart call. */
+  alreadyLoaded?: string[];
+  /** Modules the cart bundle does not have. */
+  missing?: string[];
+}) {
+  const requests: string[] = [];
+  const calls: Array<[string, unknown[]]> = [];
+  const loaded = new Set(alreadyLoaded);
+  const action = (name: string, displayName?: string) =>
+    Object.assign(
+      async (...args: unknown[]) => {
+        calls.push([name, args]);
+        return `${name} done`;
+      },
+      displayName ? { displayName } : {}
+    );
+  const modules: Record<string, any> = {
+    WAWebBizAddProductToCartAction: {
+      addProductToCart: action('addProductToCart'),
+    },
+    WAWebBizUpdateProductQuantityCartAction: {
+      default: action(
+        'updateProductQuantityCart',
+        'BizUpdateProductQuantityCartAction'
+      ),
+    },
+    WAWebBizDeleteProductFromCartAction: {
+      default: action(
+        'deleteProductFromCart',
+        'BizDeleteProductFromCartAction'
+      ),
+    },
+    WAWebBizCartBridge: { updateCart: action('updateCart') },
+  };
+  for (const id of missing) delete modules[id];
+  const actions = load('src/whatsapp/cartActions.ts', {
+    '../loader': {
+      ensureLazyModule: async (id: string) => {
+        if (loaded.has(id)) return true;
+        requests.push(id);
+        // The cart bundle registers every cart module at once.
+        if (bundleLoads) Object.keys(modules).forEach((m) => loaded.add(m));
+        return loaded.has(id);
+      },
+      loadModule: (id: string) =>
+        loaded.has(id) ? (modules[id] ?? null) : null,
+    },
+    '../loader/knownModuleIds': { KNOWN_MODULE_IDS },
+    '../util': { WPPError },
+    './exportModule': {
+      // The real search, reduced to what these modules need.
+      exportModule(target: any, properties: any, condition: any) {
+        for (const name of Object.keys(properties)) {
+          Object.defineProperty(target, name, {
+            configurable: true,
+            get() {
+              const id = [...loaded].find(
+                (id) => modules[id] && condition(modules[id], id)
+              );
+              return id ? modules[id][properties[name]] : undefined;
+            },
+          });
+        }
+      },
+    },
+  });
+  // Copy the getters, not their current values.
+  const functions = Object.defineProperties(
+    {},
+    {
+      ...Object.getOwnPropertyDescriptors(
+        load('src/whatsapp/functions/addProductToCart.ts', {
+          '../cartActions': actions,
+        })
+      ),
+      ...Object.getOwnPropertyDescriptors(
+        load('src/whatsapp/functions/updateCart.ts', {
+          '../cartActions': actions,
+        })
+      ),
+    }
+  ) as any;
+  return { actions, functions, modules, requests, calls };
+}
+
+const NAMES = [
+  'addProductToCart',
+  'updateProductQuantityCart',
+  'deleteProductFromCart',
+  'updateCart',
+];
+
+test('reading the cart exports loads nothing', () => {
+  const f = cartActions({ bundleLoads: true });
+
+  for (const name of NAMES) {
+    expect(typeof f.functions[name]).toBe('function');
+  }
+  expect(f.requests).toEqual([]);
+});
+
+test("the first call loads the cart bundle, then runs WhatsApp's function", async () => {
+  const f = cartActions({ bundleLoads: true });
+
+  expect(await f.functions.addProductToCart('product')).toBe(
+    'addProductToCart done'
+  );
+  expect(f.requests).toEqual(['WAWebBizAddProductToCartAction']);
+  expect(f.calls).toEqual([['addProductToCart', ['product']]]);
+});
+
+test("once the cart bundle is loaded, the exports are WhatsApp's own functions", async () => {
+  const f = cartActions({ bundleLoads: true });
+  await f.actions.ensureCartActions();
+
+  expect(f.functions.addProductToCart).toBe(
+    f.modules.WAWebBizAddProductToCartAction.addProductToCart
+  );
+  expect(f.functions.updateProductQuantityCart).toBe(
+    f.modules.WAWebBizUpdateProductQuantityCartAction.default
+  );
+  expect(f.functions.deleteProductFromCart).toBe(
+    f.modules.WAWebBizDeleteProductFromCartAction.default
+  );
+  expect(f.functions.updateCart).toBe(f.modules.WAWebBizCartBridge.updateCart);
+});
+
+test('a call rejects without reaching WhatsApp when the cart bundle fails to load', async () => {
+  const f = cartActions({ bundleLoads: false });
+
+  for (const name of NAMES) {
+    expect(await errorCode(f.functions[name]('x'))).toBe(
+      'cart_actions_unavailable'
+    );
+  }
+  expect(f.calls).toEqual([]);
+});
+
+test('a call needs only the action it uses', async () => {
+  const f = cartActions({
+    bundleLoads: true,
+    missing: ['WAWebBizUpdateProductQuantityCartAction'],
+  });
+
+  expect(await f.functions.updateCart('cart')).toBe('updateCart done');
+  expect(await errorCode(f.functions.updateProductQuantityCart('x'))).toBe(
+    'cart_actions_unavailable'
+  );
+});
+
+test("an action's own module is fetched even when the bridge is already loaded", async () => {
+  const f = cartActions({
+    bundleLoads: true,
+    alreadyLoaded: ['WAWebBizCartBridge'],
+  });
+
+  expect(await f.functions.addProductToCart('product')).toBe(
+    'addProductToCart done'
+  );
+  expect(f.requests).toEqual(['WAWebBizAddProductToCartAction']);
+});
+
 /** The cart functions when WhatsApp's cart bundle failed to load. */
 function withoutCartBundle() {
   const changes: string[] = [];
@@ -65,16 +245,11 @@ function withoutCartBundle() {
     createOrder: async () => changes.push('order'),
     addAndSendMsgToChat: async () => changes.push('sent'),
   };
-  const ensure = load('src/cart/ensureCartActions.ts', {
-    '../loader': { ensureLazyModule: async () => false },
-    '../util': { WPPError },
-    '../whatsapp/functions': functions,
-  });
   const shared = {
     '../../util': { WPPError, createWid: (id: string) => id },
     '../../whatsapp': { CartStore: { findCart: () => cart } },
+    '../../whatsapp/cartActions': cartActions({ bundleLoads: false }).actions,
     '../../whatsapp/functions': functions,
-    '../ensureCartActions': ensure,
   };
   return { changes, shared };
 }

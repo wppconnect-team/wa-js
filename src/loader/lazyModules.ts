@@ -86,7 +86,19 @@ export const LAZY_MODULES: {
   },
   // Verified on WA 2.3000.1058925602: the cart flow bundle registers the
   // bridge and the add, update and delete actions, without opening the cart.
+  WAWebBizAddProductToCartAction: {
+    components: ['WAWebBizCartFlow'],
+    pattern: /BizCartFlow/,
+  },
   WAWebBizCartBridge: {
+    components: ['WAWebBizCartFlow'],
+    pattern: /BizCartFlow/,
+  },
+  WAWebBizDeleteProductFromCartAction: {
+    components: ['WAWebBizCartFlow'],
+    pattern: /BizCartFlow/,
+  },
+  WAWebBizUpdateProductQuantityCartAction: {
     components: ['WAWebBizCartFlow'],
     pattern: /BizCartFlow/,
   },
