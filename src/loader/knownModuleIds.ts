@@ -444,6 +444,11 @@ export const KNOWN_MODULE_IDS: { readonly [exportName: string]: string } = {
   msgFindMedia: 'WAWebDBMessageFindLocal',
   msgFindSearch: 'WAWebDBMessageFindLocal',
   msgFindStarred: 'WAWebDBMessageFindLocal',
+  // WAWebNewsletterSendMessageJob fits these two as well, and it is registered
+  // after this module. The base resolved this module in 23 of 24 live reads on
+  // five versions, and the job once, when it happened to be ready first.
+  // sendRawMessage supports both; listing this one keeps the choice stable.
+  newsletterMessageSender: 'WAWebNewsletterSendMsgAction',
   persistLabelReorder: 'WAWebListsActions',
   prepRawMedia: 'WAWebPrepRawMedia',
   primaryFeatureEnabled: 'WAWebPrimaryFeatures',
@@ -488,6 +493,8 @@ export const KNOWN_MODULE_IDS: { readonly [exportName: string]: string } = {
   sendExitGroup: 'WAWebExitGroupAction',
   sendJoinGroupViaInvite: 'fallback_sendJoinGroupViaInvite',
   sendLinkSubgroups: 'WAWebGroupCommunityJob',
+  // See newsletterMessageSender.
+  sendNewsletterMessageJob: 'WAWebNewsletterSendMsgAction',
   sendOrderStatusMessageAsMerchant: 'WAWebBizSendOrderAction',
   sendPinInChatMsg: 'WAWebSendPinMessageAction',
   sendProductToChat: 'WAWebBizProductCatalogAction',
