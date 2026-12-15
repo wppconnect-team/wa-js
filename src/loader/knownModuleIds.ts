@@ -445,9 +445,9 @@ export const KNOWN_MODULE_IDS: { readonly [exportName: string]: string } = {
   msgFindSearch: 'WAWebDBMessageFindLocal',
   msgFindStarred: 'WAWebDBMessageFindLocal',
   // WAWebNewsletterSendMessageJob fits these two as well, and it is registered
-  // after this module. The base resolved this module in 23 of 24 live reads on
-  // five versions, and the job once, when it happened to be ready first.
-  // sendRawMessage supports both; listing this one keeps the choice stable.
+  // after this module. In live reads on five versions the base resolved this
+  // module 8 times out of 9, and the job once, when it happened to be ready
+  // first. sendRawMessage supports both; listing this one keeps it stable.
   newsletterMessageSender: 'WAWebNewsletterSendMsgAction',
   persistLabelReorder: 'WAWebListsActions',
   prepRawMedia: 'WAWebPrepRawMedia',
