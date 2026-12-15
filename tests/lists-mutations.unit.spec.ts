@@ -269,3 +269,47 @@ for (const action of ['create', 'rename', 'remove', 'setColor'] as const) {
     expect(api.calls).toEqual([]);
   });
 }
+
+/** The labelsEditingEnabled binding over a loader whose loadModule is `load`. */
+function editingGate(load: (id: string) => unknown) {
+  const exports: any = {};
+  runInNewContext(
+    transpileModule(
+      readFileSync(
+        path.join(
+          __dirname,
+          '../src/whatsapp/functions/labelsEditingEnabled.ts'
+        ),
+        'utf8'
+      ),
+      { compilerOptions: { module: ModuleKind.CommonJS } }
+    ).outputText,
+    {
+      exports,
+      require(id: string) {
+        if (id === '../../loader') return { loadModule: load };
+        throw new Error(`Unexpected dependency ${id}`);
+      },
+    }
+  );
+  return exports;
+}
+
+test('the editing gate is read from its module', () => {
+  const gate = () => true;
+  expect(
+    editingGate((id) =>
+      id === 'WAWebListsLabelGatingUtils'
+        ? { labelsEditingEnabled: gate }
+        : null
+    ).labelsEditingEnabled
+  ).toBe(gate);
+});
+
+test('the editing gate is absent, not an error, when the loader throws', () => {
+  // The webpack loader throws for a module id it does not know.
+  const gate = editingGate(() => {
+    throw new Error('Cannot find module');
+  });
+  expect(gate.labelsEditingEnabled).toBeUndefined();
+});

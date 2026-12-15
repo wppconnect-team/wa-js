@@ -25,8 +25,16 @@ export declare function labelsEditingEnabled(): boolean;
 
 // Read it from the module that keeps its sibling gates instead of searching
 // for it: looking for a missing function loads every WhatsApp module.
+// TODO: remove when 2.3000.1049214511 is no longer available in wa-version/html
 Object.defineProperty(exports, 'labelsEditingEnabled', {
   enumerable: true,
   configurable: true,
-  get: () => loadModule('WAWebListsLabelGatingUtils')?.labelsEditingEnabled,
+  get: () => {
+    try {
+      return loadModule('WAWebListsLabelGatingUtils')?.labelsEditingEnabled;
+    } catch (_error) {
+      // The webpack loader throws for a module id it does not know.
+      return undefined;
+    }
+  },
 });

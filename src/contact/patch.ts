@@ -24,8 +24,15 @@ loader.onLoggedIn(applyPatch);
  * reimplement the same logic using WAMd5 when it is missing. Read it from that
  * module: searching for a missing function loads every WhatsApp module.
  */
+// TODO: drop the native branch once no version in wa-version/html has
+// WAWebContactGetters.getUserhash (removed around 2.3000.1043126001).
 function getUserhash(contact: ContactModel) {
-  const native = loader.loadModule('WAWebContactGetters')?.getUserhash;
+  let native: unknown;
+  try {
+    native = loader.loadModule('WAWebContactGetters')?.getUserhash;
+  } catch (_error) {
+    // The webpack loader throws for a module id it does not know.
+  }
   if (typeof native === 'function') return native(contact);
   return contact.id.isUser()
     ? functions.md5((contact.id.user || '') + 'WA_ADD_NOTIF')

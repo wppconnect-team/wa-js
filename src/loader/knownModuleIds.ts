@@ -24,7 +24,9 @@
  * Lazy modules are listed too: they match once `ensureLazyModule()` loaded them.
  *
  * `fallback_` ids are WA-JS's own replacements, for functions that no published
- * WhatsApp Web version has (checked from 2.3000.1050308434 to 2.3000.1058888057).
+ * WhatsApp Web version has. Checked in the code of 125 versions in
+ * wa-version/html, from 2.3000.1048248591 to 2.3000.1055837054: every version up
+ * to 2.3000.1049171045 and the newest of each version group after it.
  *
  * List an export only if its condition fits a single module. When several fit,
  * the full search picks the first one WhatsApp registered, which can change
