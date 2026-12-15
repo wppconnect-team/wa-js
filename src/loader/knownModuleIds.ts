@@ -28,7 +28,8 @@
  *
  * List an export only if its condition fits a single module. When several fit,
  * the full search picks the first one WhatsApp registered, which can change
- * between versions, so an entry here could pick a different one.
+ * between versions, so an entry here could pick a different one. The find-chat
+ * entries are the exception, explained where they are listed.
  */
 export const KNOWN_MODULE_IDS: { readonly [exportName: string]: string } = {
   ACK: 'WAWebAck',
@@ -283,8 +284,17 @@ export const KNOWN_MODULE_IDS: { readonly [exportName: string]: string } = {
   ensureE2ESessions: 'WAWebManageE2ESessionsJob',
   fetchLinkPreview: 'WAWebLinkPreviewChatAction',
   fetchMexGroupInviteCode: 'WAWebMexFetchGroupInviteCodeJob',
+  // WAWebFindChatAction fits these two as well: it wraps this module, passing
+  // the in-memory chat lookup. Which one the full search returned depended on
+  // registration order and on whether the wrapper's dependencies had loaded:
+  // this module on 2.3000.1055837054 and 2.3000.1059144428, the wrapper on
+  // 2.3000.1054556368. WA-JS's callers take result.chat.id and read ChatStore,
+  // so both work; listing this one makes the choice the same every time.
+  findChat: 'WAWebFindChat',
   findCommonGroups: 'WAWebFindCommonGroupsContactAction',
   findFirstWebLink: 'useWAWebLinkPreview',
+  // See findChat.
+  findOrCreateLatestChat: 'WAWebFindChat',
   forwardMessages: 'WAWebChatForwardMessage',
   forwardMessagesToChats: 'WAWebForwardMessagesToChat',
   frontendFireAndForget: 'WAWebBackendApi',
