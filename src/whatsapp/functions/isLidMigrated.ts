@@ -16,7 +16,10 @@
 
 import { injectFallbackModule } from '../../loader';
 import { exportModule } from '../exportModule';
-import { readLegacyLidMigration } from '../legacyLidMigration';
+import {
+  LEGACY_LID_GETTER_TOKENS,
+  readLegacyLidMigration,
+} from '../legacyLidMigration';
 
 /**
  * @deprecated The native account migration flag was removed in newer WhatsApp
@@ -30,7 +33,8 @@ exportModule(
   { isLidMigrated: ['Lid1X1MigrationUtils.isLidMigrated', 'isLidMigrated'] },
   (m, id) =>
     typeof m.Lid1X1MigrationUtils?.isLidMigrated === 'function' ||
-    id === 'fallback_isLidMigrated'
+    id === 'fallback_isLidMigrated',
+  LEGACY_LID_GETTER_TOKENS
 );
 
 injectFallbackModule('isLidMigrated', {

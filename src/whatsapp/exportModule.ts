@@ -78,6 +78,9 @@ const loggedMisses = new Set<string>();
  * @param exports The exports variable
  * @param properties A single name or a map of exported data
  * @param condition The seach condition to find the module
+ * @param codeTokens Names that every module the condition can match has in
+ *             its code. The search then reads module code instead of running
+ *             modules; see {@link loader.searchIdInCode}.
  */
 export function exportModule(
   exports: any,
@@ -86,7 +89,8 @@ export function exportModule(
     | {
         [key: string]: null | undefined | string | string[];
       },
-  condition: loader.SearchModuleCondition
+  condition: loader.SearchModuleCondition,
+  codeTokens?: string[]
 ): void {
   if (typeof properties === 'string') {
     properties = {
@@ -104,12 +108,14 @@ export function exportModule(
         let valueFn: any = undefined;
         let functionPath: string | undefined = undefined;
 
-        const moduleId = loader.searchId(
-          condition,
-          false,
-          undefined,
-          KNOWN_MODULE_IDS[name]
-        );
+        const moduleId = codeTokens
+          ? loader.searchIdInCode(condition, codeTokens, KNOWN_MODULE_IDS[name])
+          : loader.searchId(
+              condition,
+              false,
+              undefined,
+              KNOWN_MODULE_IDS[name]
+            );
 
         if (!moduleId) {
           const description = `Module ${name} was not found with ${condition.toString()}`;
