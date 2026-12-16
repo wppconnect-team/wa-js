@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { ensureLazyModule, loadModule } from '../loader';
+import { __debug, ensureLazyModule, isInjected, loaderType } from '../loader';
 import { KNOWN_MODULE_IDS } from '../loader/knownModuleIds';
 import { WPPError } from '../util';
 import { exportModule } from './exportModule';
@@ -69,13 +69,16 @@ export async function ensureCartActions(
   }
 }
 
-/** Whether the module an action is known to live in has loaded. Runs nothing. */
-function isLoaded(name: CartAction): boolean {
-  try {
-    return loadModule(KNOWN_MODULE_IDS[name]) != null;
-  } catch (_error) {
+/** A registered Meta factory may still be waiting for its first call. */
+function isEvaluated(name: CartAction): boolean {
+  if (!isInjected) {
     return false;
   }
+  if (loaderType === 'webpack') {
+    // Older builds use numeric IDs. Keep their original export lookup.
+    return true;
+  }
+  return !!__debug().modulesMap[KNOWN_MODULE_IDS[name]]?.factoryFinished;
 }
 
 /** Stand-ins that load WhatsApp's cart bundle before their first call. */
@@ -90,7 +93,7 @@ for (const name of CART_ACTIONS) {
 /**
  * Export a cart action that WhatsApp only loads when a cart opens. Reading it
  * runs and loads nothing: it is WhatsApp's own function once the cart bundle
- * has loaded, and until then a stand-in that loads the bundle when called.
+ * has run, and until then a stand-in that loads the bundle when called.
  * The export is therefore always a function; whether the action is available
  * shows when it is called, as a `cart_actions_unavailable` rejection.
  */
@@ -98,6 +101,6 @@ export function exportCartAction(exports: any, name: CartAction): void {
   Object.defineProperty(exports, name, {
     enumerable: true,
     configurable: true,
-    get: () => (isLoaded(name) && native[name]) || onDemand[name],
+    get: () => (isEvaluated(name) && native[name]) || onDemand[name],
   });
 }

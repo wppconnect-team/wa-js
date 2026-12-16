@@ -68,6 +68,7 @@ function cartActions({
   bundleLoads,
   alreadyLoaded = [],
   missing = [],
+  evaluated = alreadyLoaded,
 }: {
   /** Whether fetching the cart bundle works. */
   bundleLoads: boolean;
@@ -75,10 +76,14 @@ function cartActions({
   alreadyLoaded?: string[];
   /** Modules the cart bundle does not have. */
   missing?: string[];
+  /** Registered modules that WhatsApp has already evaluated. */
+  evaluated?: string[];
 }) {
   const requests: string[] = [];
   const calls: Array<[string, unknown[]]> = [];
   const loaded = new Set(alreadyLoaded);
+  const finished = new Set(evaluated);
+  const evaluations: string[] = [];
   const action = (name: string, displayName?: string) =>
     Object.assign(
       async (...args: unknown[]) => {
@@ -108,15 +113,28 @@ function cartActions({
   for (const id of missing) delete modules[id];
   const actions = load('src/whatsapp/cartActions.ts', {
     '../loader': {
+      isInjected: true,
+      loaderType: 'meta',
+      __debug: () => ({
+        modulesMap: Object.fromEntries(
+          [...loaded].map((id) => [id, { factoryFinished: finished.has(id) }])
+        ),
+      }),
       ensureLazyModule: async (id: string) => {
-        if (loaded.has(id)) return true;
-        requests.push(id);
-        // The cart bundle registers every cart module at once.
-        if (bundleLoads) Object.keys(modules).forEach((m) => loaded.add(m));
+        if (!loaded.has(id)) {
+          requests.push(id);
+          // The cart bundle registers every cart module at once.
+          if (bundleLoads) Object.keys(modules).forEach((m) => loaded.add(m));
+        }
+        if (loaded.has(id)) finished.add(id);
         return loaded.has(id);
       },
-      loadModule: (id: string) =>
-        loaded.has(id) ? (modules[id] ?? null) : null,
+      loadModule: (id: string) => {
+        if (!loaded.has(id)) return null;
+        if (!finished.has(id)) evaluations.push(id);
+        finished.add(id);
+        return modules[id] ?? null;
+      },
     },
     '../loader/knownModuleIds': { KNOWN_MODULE_IDS },
     '../util': { WPPError },
@@ -153,7 +171,7 @@ function cartActions({
       ),
     }
   ) as any;
-  return { actions, functions, modules, requests, calls };
+  return { actions, functions, modules, requests, calls, evaluations };
 }
 
 const NAMES = [
@@ -170,6 +188,21 @@ test('reading the cart exports loads nothing', () => {
     expect(typeof f.functions[name]).toBe('function');
   }
   expect(f.requests).toEqual([]);
+});
+
+test('reading a registered cart export does not evaluate its factory', async () => {
+  const id = 'WAWebBizAddProductToCartAction';
+  const f = cartActions({
+    bundleLoads: true,
+    alreadyLoaded: [id],
+    evaluated: [],
+  });
+
+  const action = f.functions.addProductToCart;
+  expect(f.requests).toEqual([]);
+  expect(f.evaluations).toEqual([]);
+  expect(await action('product')).toBe('addProductToCart done');
+  expect(f.functions.addProductToCart).toBe(f.modules[id].addProductToCart);
 });
 
 test("the first call loads the cart bundle, then runs WhatsApp's function", async () => {
