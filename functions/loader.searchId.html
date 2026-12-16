@@ -14,7 +14,7 @@
 <section class="tsd-panel">
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="searchid"><span class="tsd-kind-call-signature">searchId</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">condition</span><span class="tsd-signature-symbol">:</span> <a href="../types/loader.SearchModuleCondition.html" class="tsd-signature-type tsd-kind-type-alias">SearchModuleCondition</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">reverse</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">hint</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <a href="https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/RegExp" class="tsd-signature-type external" target="_blank">RegExp</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><a href="#searchid" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="searchid"><span class="tsd-kind-call-signature">searchId</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">condition</span><span class="tsd-signature-symbol">:</span> <a href="../types/loader.SearchModuleCondition.html" class="tsd-signature-type tsd-kind-type-alias">SearchModuleCondition</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">reverse</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">hint</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <a href="https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/RegExp" class="tsd-signature-type external" target="_blank">RegExp</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">knownId</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><a href="#searchid" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Return the module id from a search function</p>
 </div>
@@ -32,10 +32,15 @@
 (e.g. &quot;MsgCollection&quot; or /^WAWebMsg/). When provided,
 matching modules are tried first; on miss we fall back to a
 full scan.</p>
+</div></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">knownId</span>: <span class="tsd-signature-type">string</span></span>
+<div class="tsd-comment tsd-typography"><p>Module id expected to match. It is checked on its own before
+anything else, because listing and loading every WhatsApp module
+is what makes a search slow.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/wppconnect-team/wa-js/blob/main/src/loader/index.ts#L636">src/loader/index.ts:636</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/wppconnect-team/wa-js/blob/main/src/loader/index.ts#L657">src/loader/index.ts:657</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
