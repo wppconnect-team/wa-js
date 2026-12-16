@@ -15,18 +15,38 @@
  */
 
 import * as loader from '../loader';
+import { KNOWN_MODULE_IDS } from '../loader/knownModuleIds';
 import { WPPError } from '../util';
 import { exportModule, wrapModuleFunction } from './exportModule';
 
 const guarded = new WeakSet<object>();
 // searchId caches by predicate identity; keep repeated state reads bounded.
+/** Names a module that exposes the legacy getter has in its code. */
+export const LEGACY_LID_GETTER_TOKENS = [
+  'Lid1X1MigrationUtils',
+  'isLidMigrated',
+];
+
 const hasLegacyGetter: loader.SearchModuleCondition = (m, id) =>
   !id.startsWith('fallback_') &&
   typeof m.Lid1X1MigrationUtils?.isLidMigrated === 'function';
 
+/**
+ * The module that still exposes the legacy getter. The known module is tried
+ * first; when it lacks the getter, every module whose code names it is checked,
+ * because another one may still expose it. On versions that removed the getter
+ * that costs reading module code, not running every module.
+ */
+function findLegacyModuleId(): string | null {
+  return loader.searchIdInCode(
+    hasLegacyGetter,
+    LEGACY_LID_GETTER_TOKENS,
+    KNOWN_MODULE_IDS.Lid1X1MigrationUtils
+  );
+}
+
 /** TODO: remove when versions exposing the legacy getter leave wa-version/html. */
-export function guardLegacyLidMigration(): void {
-  const moduleId = loader.searchId(hasLegacyGetter);
+export function guardLegacyLidMigration(moduleId = findLegacyModuleId()): void {
   if (!moduleId) return;
   const native = loader.loadModule(moduleId).Lid1X1MigrationUtils;
   if (guarded.has(native)) return;
@@ -37,7 +57,8 @@ export function guardLegacyLidMigration(): void {
   exportModule(
     binding,
     { isLidMigrated: 'Lid1X1MigrationUtils.isLidMigrated' },
-    (_m, id) => id === moduleId
+    (_m, id) => id === moduleId,
+    LEGACY_LID_GETTER_TOKENS
   );
   wrapModuleFunction(binding.isLidMigrated!, (original, ...args) => {
     try {
@@ -50,8 +71,8 @@ export function guardLegacyLidMigration(): void {
 }
 
 export function readLegacyLidMigration(): boolean {
-  guardLegacyLidMigration();
-  const moduleId = loader.searchId(hasLegacyGetter);
+  const moduleId = findLegacyModuleId();
+  guardLegacyLidMigration(moduleId);
   if (!moduleId) {
     throw new WPPError(
       'legacy_lid_migration_unavailable',

@@ -20,22 +20,55 @@ import * as path from 'path';
 import { ModuleKind, transpileModule } from 'typescript';
 import { runInNewContext } from 'vm';
 
-function fixture(native?: Record<string, any>) {
-  const modules: Record<string, any> = native
-    ? { native: { Lid1X1MigrationUtils: native } }
-    : {};
+/**
+ * @param native Migration utils registered as module `native`
+ * @param registered Modules registered first, in this order, by id
+ */
+function fixture(
+  native?: Record<string, any>,
+  registered: Record<string, any> = {}
+) {
+  const modules: Record<string, any> = { ...registered };
+  if (native) modules.native = { Lid1X1MigrationUtils: native };
+  const visited: string[] = [];
   const fallbacks: Record<string, any> = {};
   const callbacks: Array<() => void> = [];
   const errors: unknown[] = [];
   const searchConditions = new Set<unknown>();
+  // Conditions given to the full search, which runs every module it passes.
+  const fullSearches: string[] = [];
   const cached = new Map<string, any>();
+  // Like the real loader: the known module is checked on its own first.
+  const find = (
+    predicate: (m: any, id: string) => boolean,
+    knownId?: string
+  ) => {
+    searchConditions.add(predicate);
+    if (knownId && modules[knownId] && predicate(modules[knownId], knownId))
+      return knownId;
+    return Object.keys({ ...modules, ...fallbacks }).find((id) => {
+      visited.push(id);
+      return predicate(modules[id] || fallbacks[id], id);
+    });
+  };
   const loader = {
     onFullReady: (callback: () => void) => callbacks.push(callback),
-    searchId(predicate: (m: any, id: string) => boolean) {
-      searchConditions.add(predicate);
-      return Object.keys({ ...modules, ...fallbacks }).find((id) =>
-        predicate(modules[id] || fallbacks[id], id)
-      );
+    searchId(
+      predicate: (m: any, id: string) => boolean,
+      _reverse?: boolean,
+      _hint?: unknown,
+      knownId?: string
+    ) {
+      fullSearches.push(predicate.toString());
+      return find(predicate, knownId);
+    },
+    // Fictional modules have no code to read; the order is what matters here.
+    searchIdInCode(
+      predicate: (m: any, id: string) => boolean,
+      _tokens: string[],
+      knownId?: string
+    ) {
+      return find(predicate, knownId);
     },
     loadModule: (id: string) => modules[id] || fallbacks[id],
     injectFallbackModule: (id: string, value: any) => {
@@ -130,6 +163,8 @@ function fixture(native?: Record<string, any>) {
     modules,
     errors,
     searchConditions,
+    visited,
+    fullSearches,
     patch: () => callbacks[0](),
     state: () =>
       load('conn/functions/getMigrationState.ts').getMigrationState(),
@@ -239,4 +274,70 @@ test('repeated migration-state reads do not grow the loader predicate cache', ()
     expect(f.state().isLidMigrated).toBe(true);
   }
   expect(f.searchConditions.size).toBe(initial);
+});
+
+// WAWebLid1X1MigrationGating is the module the getter is known to live in.
+for (const value of [true, false]) {
+  test(`keeps searching for the legacy getter when the known module lacks it (${value})`, () => {
+    const f = fixture(undefined, {
+      WAWebLid1X1MigrationGating: {
+        Lid1X1MigrationUtils: { isPureLidSyncDSession: () => true },
+      },
+      legacy: { Lid1X1MigrationUtils: { isLidMigrated: () => value } },
+    });
+    f.patch();
+    expect(f.functions.isLidMigrated()).toBe(value);
+    expect(f.state().isLidMigrated).toBe(value);
+    expect(f.binding._moduleIdMap.get(f.functions.isLidMigrated)).toBe(
+      'legacy'
+    );
+    expect(f.errors).toEqual([]);
+  });
+}
+
+test('guards a throwing legacy getter found after the known module', () => {
+  const legacy = {
+    isLidMigrated: () => {
+      throw new Error('Unsupported native access');
+    },
+  };
+  const f = fixture(undefined, {
+    WAWebLid1X1MigrationGating: {
+      Lid1X1MigrationUtils: { isPureLidSyncDSession: () => true },
+    },
+    legacy: { Lid1X1MigrationUtils: legacy },
+  });
+  f.patch();
+  expect(f.functions.isLidMigrated()).toBe(false);
+  expect(f.state().isLidMigrated).toBe(false);
+  expect(f.errors).toEqual([]);
+});
+
+test('uses the known module without searching when it has the legacy getter', () => {
+  const f = fixture(undefined, {
+    first: { Lid1X1MigrationUtils: { isPureLidSyncDSession: () => true } },
+    WAWebLid1X1MigrationGating: {
+      Lid1X1MigrationUtils: { isLidMigrated: () => true },
+    },
+  });
+  f.patch();
+  f.visited.length = 0;
+  expect(f.state().isLidMigrated).toBe(true);
+  expect(f.visited).toEqual([]);
+});
+
+test('the legacy getter is never looked up with the full search', () => {
+  for (const native of [{ isLidMigrated: () => true }, undefined]) {
+    const f = fixture(native);
+    f.patch();
+    expect(typeof f.functions.isLidMigrated).toBe('function');
+    f.state();
+    // The modern utils object is found through its known module instead.
+    const legacyLookups = f.fullSearches.filter(
+      (condition) =>
+        /isLidMigrated|moduleId/.test(condition) &&
+        !condition.includes('isPureLidSyncDSession')
+    );
+    expect(legacyLookups).toEqual([]);
+  }
 });

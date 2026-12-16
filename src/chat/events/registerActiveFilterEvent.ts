@@ -37,7 +37,8 @@ function registerActiveFilterEvent() {
       id === 'WAWebChatSearchQuery' ||
       typeof module.SearchQuery?.prototype?.updateLabelQuery === 'function',
     false,
-    'ChatSearchQuery'
+    'ChatSearchQuery',
+    'WAWebChatSearchQuery'
   );
 
   if (!module) {

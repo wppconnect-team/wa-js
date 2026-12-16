@@ -188,11 +188,14 @@ async function waitUntil<T>(
  * `isFullReady`/`isReady` never become true (root cause of #3419 / #3481).
  *
  * Waiting for the module set to settle lets those callbacks see live modules.
+ *
+ * Counting lists every module (about 1.5 ms for 15,000), so poll only a few
+ * times per quiet window.
  */
 async function waitForMetaModulesSettle({
   quiet = 750,
   timeout = 20_000,
-  poll = 100,
+  poll = 250,
 }: { quiet?: number; timeout?: number; poll?: number } = {}): Promise<void> {
   const moduleCount = (): number => {
     try {
@@ -624,6 +627,21 @@ function candidatesForHint(hint: string | RegExp): string[] {
   return candidates || [];
 }
 
+function matchesKnownModule(
+  condition: SearchModuleCondition,
+  moduleId: string
+): boolean {
+  if (loaderType !== 'meta') {
+    return false;
+  }
+  try {
+    const module = loadModule(moduleId);
+    return module != null && !!condition(module, moduleId);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Return the module id from a search function
  * @param condition Function for compare the modules
@@ -632,11 +650,15 @@ function candidatesForHint(hint: string | RegExp): string[] {
  *             (e.g. "MsgCollection" or /^WAWebMsg/). When provided,
  *             matching modules are tried first; on miss we fall back to a
  *             full scan.
+ * @param knownId Module id expected to match. It is checked on its own before
+ *             anything else, because listing and loading every WhatsApp module
+ *             is what makes a search slow.
  */
 export function searchId(
   condition: SearchModuleCondition,
   reverse = false,
-  hint?: string | RegExp
+  hint?: string | RegExp,
+  knownId?: string
 ): string | null {
   // Check cache first. Positive results are stable; a cached null is only
   // trustworthy while no new modules have registered and the Meta miss is
@@ -645,13 +667,12 @@ export function searchId(
   if (cached) {
     return cached;
   }
+  if (knownId && matchesKnownModule(condition, knownId)) {
+    searchIdCache.set(condition, knownId);
+    return knownId;
+  }
   if (cached === null) {
-    if (
-      searchIdMissModuleCount.get(condition) ===
-        Object.keys(moduleRequire.m).length &&
-      (loaderType !== 'meta' ||
-        Date.now() - (searchIdMissTime.get(condition) ?? 0) < SEARCH_MISS_TTL)
-    ) {
+    if (isMissCurrent(condition)) {
       return null;
     }
     // New IDs or expired miss: exports may now be ready, so re-scan.
@@ -734,11 +755,154 @@ export function searchId(
 
   clearTimeout(timer);
   debug(`Module not found: ${condition.toString()}`);
+  recordMiss(condition, allIds.length);
+  return null;
+}
+
+/**
+ * Whether a cached miss still holds: no module registered since, and on the
+ * Meta loader the miss is recent.
+ */
+function isMissCurrent(condition: SearchModuleCondition): boolean {
+  return (
+    searchIdMissModuleCount.get(condition) ===
+      Object.keys(moduleRequire.m).length &&
+    (loaderType !== 'meta' ||
+      Date.now() - (searchIdMissTime.get(condition) ?? 0) < SEARCH_MISS_TTL)
+  );
+}
+
+function recordMiss(condition: SearchModuleCondition, moduleCount: number) {
   searchIdCache.set(condition, null);
   // Remember the module count at miss time so the cached null is re-evaluated
   // once WhatsApp registers more modules (see searchIdMissModuleCount above).
-  searchIdMissModuleCount.set(condition, allIds.length);
+  searchIdMissModuleCount.set(condition, moduleCount);
   searchIdMissTime.set(condition, Date.now());
+}
+
+/** Per token, whether each module's code contains it. Module code never changes. */
+const codeMentions = new Map<string, Map<string, boolean>>();
+
+function codeMentionsToken(
+  token: string,
+  moduleId: string,
+  factory: (...args: any[]) => any
+): boolean {
+  let byModule = codeMentions.get(token);
+  if (!byModule) {
+    byModule = new Map();
+    codeMentions.set(token, byModule);
+  }
+  let found = byModule.get(moduleId);
+  if (found === undefined) {
+    found = Function.prototype.toString.call(factory).includes(token);
+    byModule.set(moduleId, found);
+  }
+  return found;
+}
+
+/**
+ * Per condition, the modules {@link searchIdInCode} has ruled out: their code
+ * lacks a token, or they ran and their exports did not match. Neither changes,
+ * since a module sets its exports when it runs, so a later search only looks at
+ * modules that registered or had their code fetched since.
+ */
+const ruledOutInCode = new WeakMap<SearchModuleCondition, Set<string>>();
+
+/**
+ * Like {@link searchId}, for an export that may be missing. On the Meta loader
+ * it only runs the modules whose code contains every one of `tokens`, so a miss
+ * costs reading their code (about 10 ms for 11,000 modules) instead of running
+ * every WhatsApp module, which also makes WhatsApp fetch hundreds more.
+ *
+ * Modules WhatsApp already ran are checked as usual, which runs nothing.
+ * Modules whose code has not been fetched yet are skipped: their exports are
+ * not available to {@link searchId} either. A module ruled out once is not
+ * checked again for the same condition.
+ *
+ * Only use it when every module the condition can match has the tokens in its
+ * code, such as the names of the exports the condition reads.
+ *
+ * @param knownId Module id expected to match, checked before anything else.
+ */
+export function searchIdInCode(
+  condition: SearchModuleCondition,
+  tokens: string[],
+  knownId?: string
+): string | null {
+  if (loaderType !== 'meta') {
+    return searchId(condition, false, undefined, knownId);
+  }
+
+  const cached = searchIdCache.get(condition);
+  if (cached) {
+    return cached;
+  }
+  if (knownId && matchesKnownModule(condition, knownId)) {
+    searchIdCache.set(condition, knownId);
+    return knownId;
+  }
+  if (cached === null && isMissCurrent(condition)) {
+    return null;
+  }
+
+  const table = __debug().modulesMap;
+  const ids = Object.keys(moduleRequire.m);
+  let ruledOut = ruledOutInCode.get(condition);
+  if (!ruledOut) {
+    ruledOut = new Set();
+    ruledOutInCode.set(condition, ruledOut);
+  }
+
+  for (const moduleId of ids) {
+    if (ruledOut.has(moduleId)) {
+      continue;
+    }
+    const entry = table[moduleId];
+
+    if (typeof entry?.factory === 'function') {
+      // Not run yet: read its code instead of running it.
+      if (
+        !tokens.every((token) =>
+          codeMentionsToken(token, moduleId, entry.factory)
+        )
+      ) {
+        ruledOut.add(moduleId);
+        continue;
+      }
+    } else if (!entry?.factoryFinished) {
+      // Its code has not been fetched yet.
+      continue;
+    }
+
+    try {
+      const module = moduleRequire(moduleId);
+      if (module == null) {
+        // Its dependencies are not ready yet.
+        continue;
+      }
+      if (condition(module, moduleId)) {
+        searchIdCache.set(condition, moduleId);
+        return moduleId;
+      }
+      ruledOut.add(moduleId);
+    } catch (_error) {
+      continue;
+    }
+  }
+
+  for (const moduleId of Object.keys(fallbackModules)) {
+    try {
+      if (condition(fallbackModules[moduleId], moduleId)) {
+        searchIdCache.set(condition, moduleId);
+        return moduleId;
+      }
+    } catch (_error) {
+      continue;
+    }
+  }
+
+  recordMiss(condition, ids.length);
   return null;
 }
 
@@ -747,13 +911,15 @@ export function searchId(
  * @param condition Function for compare the modules
  * @param reverse Search in reverse order
  * @param hint Optional name-token or regex to narrow the candidate set.
+ * @param knownId Module id expected to match, checked before anything else.
  */
 export function search<T = any>(
   condition: SearchModuleCondition,
   reverse = false,
-  hint?: string | RegExp
+  hint?: string | RegExp,
+  knownId?: string
 ): T | null {
-  const moduleId = searchId(condition, reverse, hint);
+  const moduleId = searchId(condition, reverse, hint, knownId);
 
   if (!moduleId) {
     return null;

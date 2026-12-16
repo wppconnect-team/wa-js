@@ -29,6 +29,7 @@
 
 import { WPPError } from '../../util';
 import { CartStore } from '../../whatsapp';
+import { ensureCartActions } from '../../whatsapp/cartActions';
 import { updateCart } from '../../whatsapp/functions';
 
 export async function clear(wid: string): Promise<void> {
@@ -42,6 +43,7 @@ export async function clear(wid: string): Promise<void> {
       }
     );
   }
+  await ensureCartActions(['updateCart']);
   cart.cartItemCollection?.reset();
   cart.set('message', '');
   cart.trigger('change:cartItemCollection');

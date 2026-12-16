@@ -30,6 +30,7 @@
 import { getProductById } from '../../catalog';
 import { WPPError } from '../../util';
 import { CartModel, CartStore, ProductModel } from '../../whatsapp';
+import { ensureCartActions } from '../../whatsapp/cartActions';
 import {
   addProductToCart,
   updateProductQuantityCart,
@@ -48,6 +49,7 @@ export async function add(
       `For add item in cart send chatId and products array`
     );
   }
+  await ensureCartActions(['addProductToCart', 'updateProductQuantityCart']);
   for (const product of products) {
     const get = await getProductById(chatId, product.id as any);
     if (get) {

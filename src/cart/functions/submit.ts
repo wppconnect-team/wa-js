@@ -40,6 +40,7 @@ import {
 import { getMyUserId } from '../../conn';
 import { createWid, WPPError } from '../../util';
 import { CartStore } from '../../whatsapp';
+import { ensureCartActions } from '../../whatsapp/cartActions';
 import {
   addAndSendMsgToChat,
   createOrder,
@@ -68,6 +69,7 @@ export async function submit(
       }
     );
   }
+  await ensureCartActions(['updateCart']);
   const chat = await assertFindChat(createWid(wid!)!);
   const order = await createOrder(chat.id, cart.cartItemCollection.toArray());
 

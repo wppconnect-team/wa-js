@@ -27,6 +27,7 @@
 
 import { WPPError } from '../../util';
 import { CartModel, CartStore } from '../../whatsapp';
+import { ensureCartActions } from '../../whatsapp/cartActions';
 import { deleteProductFromCart } from '../../whatsapp/functions';
 
 export async function remove(
@@ -39,6 +40,7 @@ export async function remove(
       `For update item in cart send chatId and productId`
     );
   }
+  await ensureCartActions(['deleteProductFromCart']);
   await deleteProductFromCart(chatId, productId);
   return CartStore.findCart(chatId);
 }

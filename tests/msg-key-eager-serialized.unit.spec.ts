@@ -101,6 +101,7 @@ function fixture(
     '../gtag': { trackException: () => {} },
     '../loader': loader,
     '../loader/blacklist': { IGNORE_FAIL_MODULES: new Set() },
+    '../loader/knownModuleIds': load('src/loader/knownModuleIds.ts', {}),
     '../util': {},
   });
   const binding = load('src/whatsapp/misc/MsgKey.ts', {
