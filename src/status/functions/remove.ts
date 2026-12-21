@@ -17,7 +17,12 @@
 import { getMessageById } from '../../chat';
 import { ensureLazyModule } from '../../loader';
 import { WPPError } from '../../util';
-import { MsgKey, StatusV3Store, UserPrefs } from '../../whatsapp';
+import {
+  MsgKey,
+  StatusV3Model,
+  StatusV3Store,
+  UserPrefs,
+} from '../../whatsapp';
 import { revokeStatus } from '../../whatsapp/functions';
 
 export async function remove(msgId: string | MsgKey): Promise<boolean> {
@@ -26,10 +31,25 @@ export async function remove(msgId: string | MsgKey): Promise<boolean> {
     // The revoke action ships in a lazily bootloaded bundle: without this
     // the binding stays undefined and every remove fails (#3719).
     await ensureLazyModule('WAWebRevokeStatusAction');
-    await revokeStatus(
-      StatusV3Store.get(UserPrefs.getMaybeMePnUser()) as any,
-      msg
-    );
+    // The self status can be keyed by LID even when a phone-number WID exists.
+    let status: StatusV3Model | undefined = StatusV3Store.getMyStatus?.();
+    if (!status) {
+      const lid = UserPrefs.getMaybeMeLidUser?.();
+      if (lid) {
+        status = StatusV3Store.get(lid);
+      }
+    }
+    if (!status) {
+      const pn = UserPrefs.getMaybeMePnUser?.();
+      if (pn) {
+        status = StatusV3Store.get(pn);
+      }
+    }
+    if (!status) {
+      throw new Error('Own status is unavailable');
+    }
+
+    await revokeStatus(status as any, msg);
     return true;
   } catch (_error) {
     throw new WPPError(
