@@ -19,6 +19,8 @@ Um projeto do ecossistema WPPConnect, mantido pela WPPConnect Team.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](./LICENSE) [![npm version](https://img.shields.io/npm/v/@wppconnect/wa-js)](https://www.npmjs.com/package/@wppconnect/wa-js) [![CI](https://github.com/wppconnect-team/wa-js/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/wppconnect-team/wa-js/actions/workflows/build.yml) [![Open Collective](https://img.shields.io/badge/Open%20Collective-WPPConnect-blue)](https://opencollective.com/wppconnect)
 
+> **Precisa de uma API de WhatsApp hospedada?** O [WPPConnect Cloud](https://cloud.wppconnect.io) roda o servidor para você, a partir de US$ 9,99 por conexão ao mês.
+
 ## Visão geral
 
 Para desenvolvedores de extensões e integrações que precisam executar código dentro do WhatsApp Web. O bundle gerado `dist/wppconnect-wa.js` expõe módulos de conversas, contatos, conexão e outros; ele é executado no navegador.
