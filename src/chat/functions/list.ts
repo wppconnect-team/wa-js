@@ -133,8 +133,18 @@ export async function list(
 
   // Getting The Chat to start from.
   // Searching for chat (index) here, so it gets applied after all filtering.
-  const indexChat = options?.id ? get(options.id) : null;
-  const startIndex = indexChat ? models.indexOf(indexChat as any) : 0;
+  const hasAnchor = Boolean(options?.id);
+  const indexChat = hasAnchor ? get(options.id!) : null;
+  const startIndex = hasAnchor
+    ? indexChat
+      ? models.indexOf(indexChat as any)
+      : -1
+    : 0;
+
+  if (startIndex < 0) {
+    // The requested anchor does not exist or was removed by the filters.
+    return [];
+  }
 
   if (direction === 'before') {
     const fixStartIndex = startIndex - count < 0 ? 0 : startIndex - count;
