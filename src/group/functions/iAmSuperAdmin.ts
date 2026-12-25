@@ -19,5 +19,5 @@ import { ensureGroup } from './';
 
 export async function iAmSuperAdmin(groupId: string | Wid) {
   const groupChat = await ensureGroup(groupId);
-  return groupChat.groupMetadata!.participants.iAmMember();
+  return groupChat.groupMetadata!.participants.iAmSuperAdmin();
 }
