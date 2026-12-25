@@ -1,0 +1,57 @@
+# Auto-heal toolkit
+
+Experimental read-only compatibility auditor and narrowly scoped metadata repairer for WA-JS. **No scheduled automation is enabled by this directory.** The GitHub Actions file is a template because it needs a dedicated read-only probe runner, a write-capable bot token and maintainer approval.
+
+## What it does
+
+WA-JS resolution metadata drifts when WhatsApp Web moves, renames or removes internal modules. This toolkit observes the live page without invoking feature APIs, classifies each unresolved binding, and separates deterministic metadata updates from changes that need a human.
+
+| Class                                                                                    | Action                                                                             |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| R1 stale `KNOWN_MODULE_IDS` hint (recorded module absent, replacement confirmed present) | Safe apply to `src/loader/knownModuleIds.ts`, then validate and prepare a draft PR |
+| R2 lazy module metadata (`LAZY_MODULES`)                                                 | Review note only                                                                   |
+| R3 ignore-list drift (`ignoreFailModules` vs `IGNORE_FAIL_MODULES`)                      | Review only; never auto-adds ignores                                               |
+| R4 native binding/signature/export failure                                               | Deduplicated issue draft; no code changes                                          |
+| R5 ambiguous module id (`_moduleIdMap` shared-export attribution)                        | Informational only; never rewritten                                                |
+| R6 `fallback_*` now has a native module                                                  | Review note; fallback stays for older WA versions                                  |
+
+The R1 check is deliberately strict: `_moduleIdMap` is keyed by exported value, so a re-exported function can be attributed to another module. A rewrite requires the recorded module to be absent **and** the replacement module to be present. The refreshed hint is also safe for older WA versions because `searchId()` validates the hint with the export condition and falls back to the full scan.
+
+The generated probe records only binding names, module ids, module presence, Bootloader component names and version strings. It never calls feature functions or reads chats, contacts, phone numbers or tokens. Live runs require a Chrome DevTools endpoint with an authenticated WhatsApp Web page; use `--cdp <url>` or `AUTOHEAL_CDP_URL` (default `http://127.0.0.1:9222`).
+
+## Commands
+
+```bash
+# Unit tests
+npm run test:autoheal
+
+# Live read-only probe -> reports
+node tools/autoheal/sense.cjs --live --cdp http://127.0.0.1:9222
+
+# Reclassify a saved audit without a browser
+node tools/autoheal/sense.cjs --input tools/autoheal/reports/latest-audit.json
+
+# Dry-run / apply the safe metadata portion of a plan
+node tools/autoheal/apply-safe.cjs --plan tools/autoheal/reports/latest-plan.json --worktree . --dry-run
+node tools/autoheal/apply-safe.cjs --plan tools/autoheal/reports/latest-plan.json --worktree . --apply
+
+# Churn evidence
+node tools/autoheal/churn-report.cjs --since 2026-01-01
+```
+
+Exit codes:
+
+- `sense.cjs`: `0` no actionable drift, `1` R1 apply candidate exists, `2` blocking/unexplained drift, other non-zero runtime failure.
+- `apply-safe.cjs`: `0` clean/applied, `1` changes pending in dry-run, `2` skipped or conflicting update. Never open a PR when apply exits `2`.
+
+Generated `reports/` and `.runtime/` files are ignored. `apply-safe` only edits exact AST positions in `src/loader/knownModuleIds.ts`, rejects duplicate/missing keys, current-value mismatches, `fallback_*` targets and unsafe target ids, and only emits low-risk metadata changes.
+
+## Workflow activation
+
+`autoheal-workflow.template.yml` is a design template and is not active. The recommended rollout is report-only first, then deduplicated issues, then draft PRs for R1 only. Enabling it requires a maintainer decision on all of:
+
+1. A dedicated self-hosted runner labelled `wa-live-readonly` with an isolated read-only WhatsApp Web browser profile and local CDP. Never store a personal session in repository secrets.
+2. A GitHub App installation token (`AUTOHEAL_APP_TOKEN`) with `contents: write`, `pull-requests: write` and `issues: write`, because PRs created with the default `GITHUB_TOKEN` do not trigger normal pull-request workflows.
+3. An `autoheal` label and repository rules that keep `main` protected. The bot never merges, never pushes to `main`, never closes PRs/issues and never edits wrapper code.
+
+Generated draft PRs must still pass the repository's full validation (`npx tsc --noEmit`, `npm run lint`, `npm run build:prd`, the Playwright suite), reclassify the captured audit with zero remaps and zero blocking entries, and be re-probed live after a maintainer rebuilds the bundle.

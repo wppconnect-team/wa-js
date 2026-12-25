@@ -1,0 +1,121 @@
+# TEMPLATE ONLY. Do not enable until all prerequisites are met:
+#   1. tools/autoheal is ported into the wa-js repository.
+#   2. A dedicated self-hosted runner with label `wa-live-readonly` exposes a
+#      read-only authenticated WA Web page on CDP 127.0.0.1:9222. Never use a
+#      personal WhatsApp session or store session credentials in this repo.
+#   3. An `autoheal` label exists and `AUTOHEAL_APP_TOKEN` is a GitHub App
+#      installation token with contents:write, pull-requests:write, issues:write.
+# The token is needed so PRs opened by the bot trigger normal PR checks.
+#
+# Policy: read-only probe; draft PR for deterministic knownModuleId refreshes
+# only; issue for unresolved drift; never merge, never push to main, never
+# auto-close, never auto-add ignore entries, one open item per fingerprint.
+
+name: WA-JS auto-heal
+
+on:
+  # Offset from compatibility-monitor.yml (:15 and :45).
+  schedule:
+    - cron: '0,30 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: wa-js-autoheal
+  cancel-in-progress: false
+
+jobs:
+  triage:
+    if: github.repository == 'wppconnect-team/wa-js'
+    runs-on: [self-hosted, wa-live-readonly]
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ secrets.AUTOHEAL_APP_TOKEN }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.AUTOHEAL_APP_TOKEN }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26.15.1
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run read-only probe and plan
+        id: sense
+        shell: bash
+        run: |
+          set +e
+          node tools/autoheal/sense.cjs --live
+          code=$?
+          set -e
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" -gt 2 ]; then
+            exit "$code"
+          fi
+
+      - name: Upload auto-heal report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autoheal-${{ github.run_id }}
+          path: |
+            tools/autoheal/reports/latest-audit.json
+            tools/autoheal/reports/latest-report.json
+            tools/autoheal/reports/latest-plan.json
+          if-no-files-found: warn
+
+      - name: Open or reuse blocking issue
+        if: steps.sense.outputs.exit_code == '2'
+        shell: bash
+        run: |
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('tools/autoheal/reports/latest-plan.json','utf8'));const d=(p.issueDrafts||[])[0];if(!d){process.exit(0);}fs.writeFileSync(process.env.RUNNER_TEMP+'/autoheal-issue-title',d.title);fs.writeFileSync(process.env.RUNNER_TEMP+'/autoheal-issue-body',d.body);fs.writeFileSync(process.env.RUNNER_TEMP+'/autoheal-issue-fp',p.fingerprint);"
+          TITLE=$(cat "$RUNNER_TEMP/autoheal-issue-title")
+          FP=$(cat "$RUNNER_TEMP/autoheal-issue-fp")
+          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label autoheal --search "$FP in:body" --json number --jq '.[0].number')
+          if [ -n "$EXISTING" ]; then
+            echo "Open issue #$EXISTING already tracks fingerprint $FP; leaving it unchanged."
+            exit 0
+          fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/autoheal-issue-body" --label autoheal
+
+      - name: Open draft PR for safe knownModuleId refresh
+        if: steps.sense.outputs.exit_code == '1'
+        shell: bash
+        run: |
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('tools/autoheal/reports/latest-plan.json','utf8'));if(!p.prDraft){process.exit(1);}fs.writeFileSync(process.env.RUNNER_TEMP+'/autoheal-pr-branch',p.prDraft.branch);fs.writeFileSync(process.env.RUNNER_TEMP+'/autoheal-pr-title',p.prDraft.title);fs.writeFileSync(process.env.RUNNER_TEMP+'/autoheal-pr-body',p.prDraft.body);"
+          BRANCH=$(cat "$RUNNER_TEMP/autoheal-pr-branch")
+          TITLE=$(cat "$RUNNER_TEMP/autoheal-pr-title")
+          EXISTING=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq '.[0].number')
+          if [ -n "$EXISTING" ]; then
+            echo "Open draft PR #$EXISTING already exists for $BRANCH; leaving it unchanged."
+            exit 0
+          fi
+          git checkout -b "$BRANCH"
+          node tools/autoheal/apply-safe.cjs --plan tools/autoheal/reports/latest-plan.json --worktree . --apply
+          FILES=$(git diff --name-only)
+          if [ "$FILES" != "src/loader/knownModuleIds.ts" ]; then
+            echo "Refusing PR: unexpected diff: $FILES"
+            exit 1
+          fi
+          npx tsc --noEmit
+          npm run lint
+          npm run build:prd
+          npx playwright test --project tests
+          node tools/autoheal/sense.cjs --input tools/autoheal/reports/latest-audit.json
+          git config user.name "wppconnect-autoheal[bot]"
+          git config user.email "wppconnect-autoheal[bot]@users.noreply.github.com"
+          git add src/loader/knownModuleIds.ts
+          git commit -m "$TITLE"
+          git push origin "$BRANCH"
+          gh pr create --repo "$GITHUB_REPOSITORY" --draft --base main --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/autoheal-pr-body" --label autoheal
