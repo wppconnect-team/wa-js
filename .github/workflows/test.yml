@@ -214,6 +214,9 @@ jobs:
       - name: Test chat list onlyUsers with LID chats
         run: npx playwright test tests/chat-list-only-users.unit.spec.ts --project tests
 
+      - name: Test chat clear and delete action promises
+        run: npx playwright test tests/chat-clear-delete-await.unit.spec.ts --project tests
+
       - uses: actions/github-script@v9
         id: versions
         with:
