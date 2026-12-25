@@ -431,29 +431,34 @@ export async function sendFileMessage(
       : {}),
   };
 
-  let sendMsgResult;
-
-  if (mediaPrep.sendToChat.length === 1) {
-    sendMsgResult = mediaPrep.sendToChat({ chat, options: processedOptions });
-  } else {
-    sendMsgResult = mediaPrep.sendToChat(chat, processedOptions);
-  }
-
   // Wait for message register
-  let message: any = null;
+  const ownMessage =
+    rawMessage.to?.toString() == 'status@broadcast'
+      ? waitForOwnStatusMsg(rawMessage)
+      : waitForOwnMessage(chat, rawMessage.id!);
 
-  if (rawMessage.to?.toString() == 'status@broadcast') {
-    message = await waitForOwnStatusMsg(rawMessage);
-  } else {
-    message = await new Promise<MsgModel>((resolve) => {
-      chat.msgs.on('add', function fn(msg: MsgModel) {
-        if (msg.id === rawMessage.id) {
-          chat.msgs.off('add', fn);
-          resolve(msg);
-        }
+  let sendMsgResult: Promise<any>;
+
+  try {
+    if (mediaPrep.sendToChat.length === 1) {
+      sendMsgResult = mediaPrep.sendToChat({
+        chat,
+        options: processedOptions,
       });
-    });
+    } else {
+      sendMsgResult = mediaPrep.sendToChat(chat, processedOptions);
+    }
+  } catch (error) {
+    // A synchronous throw never reaches the store, so stop waiting and report
+    // the send error instead of keeping a listener that cannot resolve.
+    ownMessage.reject(error);
+    sendMsgResult = Promise.reject(error);
   }
+
+  // A rejected send also means the message was never added to the store.
+  sendMsgResult.catch((error) => ownMessage.reject(error));
+
+  const message: any = await ownMessage.promise;
 
   debug(`message file ${message.id} queued`);
 
@@ -462,9 +467,11 @@ export async function sendFileMessage(
   }
   message.on('change:mediaData.mediaStage', uploadStage);
 
-  sendMsgResult.finally(() => {
+  function detachUploadStage() {
     message.off('change:mediaData.mediaStage', uploadStage);
-  });
+  }
+
+  sendMsgResult.then(detachUploadStage, detachUploadStage);
 
   if (chatId !== 'status@broadcast') {
     let sendResult: whatsapp.SendMsgResultObject | null = null;
@@ -515,6 +522,43 @@ export async function sendFileMessage(
   }
 }
 
+interface OwnMessageWait {
+  promise: Promise<MsgModel>;
+  /**
+   * Stops waiting and rejects with `error`, so a failed send is reported
+   * instead of leaving the listener behind.
+   */
+  reject: (error: unknown) => void;
+}
+
+function waitForOwnMessage(chat: ChatModel, id: MsgKey): OwnMessageWait {
+  let detach = () => {};
+  let rejectWait: (error: unknown) => void = () => {};
+
+  const promise = new Promise<MsgModel>((resolve, reject) => {
+    rejectWait = reject;
+
+    function fn(msg: MsgModel) {
+      if (msg.id === id) {
+        detach();
+        resolve(msg);
+      }
+    }
+
+    detach = () => chat.msgs.off('add', fn);
+
+    chat.msgs.on('add', fn);
+  });
+
+  return {
+    promise,
+    reject(error: unknown) {
+      detach();
+      rejectWait(error);
+    },
+  };
+}
+
 /**
  * Wait for WhatsApp to register our own status message.
  *
@@ -525,7 +569,7 @@ export async function sendFileMessage(
  * Comparing only the literal ids never matches then, and without a deadline the
  * send stays pending forever instead of failing.
  */
-function waitForOwnStatusMsg(rawMessage: RawMessage): Promise<MsgModel> {
+function waitForOwnStatusMsg(rawMessage: RawMessage): OwnMessageWait {
   const ownIds = new Set<string>();
   const from = rawMessage.from;
 
@@ -541,9 +585,14 @@ function waitForOwnStatusMsg(rawMessage: RawMessage): Promise<MsgModel> {
     }
   }
 
-  return new Promise<MsgModel>((resolve, reject) => {
+  let detach = () => {};
+  let rejectWait: (error: unknown) => void = () => {};
+
+  const promise = new Promise<MsgModel>((resolve, reject) => {
+    rejectWait = reject;
+
     const timeout = setTimeout(() => {
-      StatusV3Store.off('change:lastReceivedKey', fn);
+      detach();
       reject(
         new WPPError(
           'timeout_on_register_status',
@@ -558,13 +607,25 @@ function waitForOwnStatusMsg(rawMessage: RawMessage): Promise<MsgModel> {
         return;
       }
 
-      StatusV3Store.off('change:lastReceivedKey', fn);
-      clearTimeout(timeout);
+      detach();
       resolve(await getMessageById(msgKey));
     }
 
+    detach = () => {
+      StatusV3Store.off('change:lastReceivedKey', fn);
+      clearTimeout(timeout);
+    };
+
     StatusV3Store.on('change:lastReceivedKey', fn);
   });
+
+  return {
+    promise,
+    reject(error: unknown) {
+      detach();
+      rejectWait(error);
+    },
+  };
 }
 
 /**
