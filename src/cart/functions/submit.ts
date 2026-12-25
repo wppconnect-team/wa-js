@@ -100,7 +100,7 @@ export async function submit(
     options
   );
   await addAndSendMsgToChat(chat, message as any);
-  updateCart(cart);
+  await updateCart(cart);
   await clear(wid);
   if (!order.id) {
     throw new WPPError(
