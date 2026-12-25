@@ -118,7 +118,7 @@ export async function accept(options: AcceptOrderOptions): Promise<void> {
 
   // STEP 1: Update the message status to ACCEPTED in database
   // This changes the persistent storage to hide the "Accept Order" button
-  updateMessageTable(msg.id, { status: OrderMessageStatus.ACCEPTED });
+  await updateMessageTable(msg.id, { status: OrderMessageStatus.ACCEPTED });
 
   // STEP 1.5: Update the message in the local store immediately for UI reactivity
   // This must happen immediately (not awaited) to ensure UI updates
