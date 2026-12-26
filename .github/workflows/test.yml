@@ -223,6 +223,9 @@ jobs:
       - name: Test label edit palette index zero
         run: npx playwright test tests/labels-edit-color-zero.unit.spec.ts --project tests
 
+      - name: Test label creation palette index zero
+        run: npx playwright test tests/labels-add-color-zero.unit.spec.ts --project tests
+
       - uses: actions/github-script@v9
         id: versions
         with:
