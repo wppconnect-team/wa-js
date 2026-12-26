@@ -23,9 +23,11 @@ import { runInNewContext } from 'vm';
 class WPPError extends Error {
   constructor(
     public code: string,
-    message: string
+    message: string,
+    extra: Record<string, any> = {}
   ) {
     super(message);
+    Object.assign(this, extra);
   }
 }
 
@@ -80,7 +82,16 @@ function clearHarness(updateCart: () => Promise<void>) {
   return { api, changes };
 }
 
-function submitHarness(calls: string[], updateCart: () => Promise<void>) {
+interface SubmitHooks {
+  send?: (message: any) => Promise<void>;
+  clear?: () => Promise<void>;
+}
+
+function submitHarness(
+  calls: string[],
+  updateCart: () => Promise<void>,
+  hooks: SubmitHooks = {}
+) {
   const cart = {
     cartItemCollection: { length: 1, toArray: () => [] },
     itemCount: 1,
@@ -94,15 +105,19 @@ function submitHarness(calls: string[], updateCart: () => Promise<void>) {
     },
     '../../chat': {
       getMessageById: async () => ({ id: 'MSG' }),
-      prepareRawMessage: async () => ({ id: 'MSG' }),
+      prepareRawMessage: async (_chat: any, options: any) => ({
+        id: 'MSG',
+        orderId: options.orderId,
+      }),
     },
     '../../conn': { getMyUserId: () => 'me@c.us' },
     '../../util': { createWid: (id: string) => id, WPPError },
     '../../whatsapp': { CartStore: { findCart: () => cart } },
     '../../whatsapp/cartActions': { ensureCartActions: async () => undefined },
     '../../whatsapp/functions': {
-      addAndSendMsgToChat: async () => {
+      addAndSendMsgToChat: async (_chat: any, message: any) => {
         calls.push('send');
+        if (hooks.send) await hooks.send(message);
       },
       createOrder: async () => ({
         id: 'ORDER',
@@ -114,6 +129,8 @@ function submitHarness(calls: string[], updateCart: () => Promise<void>) {
     './': {
       clear: async () => {
         calls.push('clear');
+        if (hooks.clear) await hooks.clear();
+        else cart.cartItemCollection.length = 0;
       },
       getThumbFromCart: async () => undefined,
     },
@@ -178,23 +195,108 @@ test('submit waits for the cart update before clearing the cart', async () => {
   expect(calls).toEqual(['send', 'db-start', 'db-done', 'clear']);
 });
 
-test('submit rejects and does not clear the cart when the update fails', async () => {
+test('submit reports the sent order id when cart persistence fails after sending', async () => {
   const calls: string[] = [];
+  const sentOrderIds: string[] = [];
   const db = createDeferred(true);
-  const api = submitHarness(calls, () => {
-    calls.push('db-start');
-    return db.promise;
-  });
+  const api = submitHarness(
+    calls,
+    () => {
+      calls.push('db-start');
+      return db.promise;
+    },
+    {
+      send: async (message) => {
+        sentOrderIds.push(message.orderId);
+      },
+    }
+  );
 
   const outcome = api.submit('1@c.us', 'order note').then(
     () => null,
-    (error: Error) => error
+    (error: any) => error
   );
   await microtasks();
   expect(calls).toEqual(['send', 'db-start']);
+  expect(sentOrderIds).toEqual(['ORDER']);
 
-  db.reject(new Error('update failed'));
+  const failure = new Error('update failed');
+  db.reject(failure);
   const error = await outcome;
-  expect(error?.message).toBe('update failed');
-  expect(calls).toEqual(['send', 'db-start']);
+  expect(error).toBeInstanceOf(WPPError);
+  expect(error.code).toBe('cart_update_failed_after_send');
+  expect(error.message).toBe(
+    'Order request was sent, but the cart update failed'
+  );
+  expect(error.sent).toBe(true);
+  expect(error.orderId).toBe('ORDER');
+  expect(error.messageId).toBe('MSG');
+  expect(error.cause).toBe(failure);
+  expect(calls).toEqual(['send', 'db-start', 'clear']);
+
+  const retry = await api.submit('1@c.us', 'order note').then(
+    () => null,
+    (error: any) => error
+  );
+  expect(retry.code).toBe('cart_not_have_products');
+  expect(sentOrderIds).toEqual(['ORDER']);
+});
+
+test('submit reports the sent order id when clearing fails after the cart update', async () => {
+  const calls: string[] = [];
+  const sentOrderIds: string[] = [];
+  const clearFailure = new Error('clear failed');
+  const api = submitHarness(
+    calls,
+    async () => {
+      calls.push('db-done');
+    },
+    {
+      send: async (message) => {
+        calls.push('sent');
+        sentOrderIds.push(message.orderId);
+      },
+      clear: async () => {
+        throw clearFailure;
+      },
+    }
+  );
+
+  const error = await api.submit('1@c.us', 'order note').then(
+    () => null,
+    (error: any) => error
+  );
+  expect(error).toBeInstanceOf(WPPError);
+  expect(error.code).toBe('cart_update_failed_after_send');
+  expect(error.sent).toBe(true);
+  expect(error.orderId).toBe('ORDER');
+  expect(error.messageId).toBe('MSG');
+  expect(error.cause).toBe(clearFailure);
+  expect(sentOrderIds).toEqual(['ORDER']);
+  expect(calls).toEqual(['send', 'sent', 'db-done', 'clear']);
+});
+
+test('submit keeps an order send failure distinct and leaves the cart untouched', async () => {
+  const calls: string[] = [];
+  const sendFailure = new Error('send failed');
+  const api = submitHarness(
+    calls,
+    async () => {
+      calls.push('db-start');
+    },
+    {
+      send: async () => {
+        calls.push('send-failed');
+        throw sendFailure;
+      },
+    }
+  );
+
+  const error = await api.submit('1@c.us', 'order note').then(
+    () => null,
+    (error: any) => error
+  );
+  expect(error).toBe(sendFailure);
+  expect(error.code).toBeUndefined();
+  expect(calls).toEqual(['send', 'send-failed']);
 });
