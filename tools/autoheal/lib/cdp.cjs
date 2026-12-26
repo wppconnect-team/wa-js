@@ -58,26 +58,28 @@ function openSocket(url, timeoutMs) {
 async function evalInCdp(script, options = {}) {
   const cdpUrl = normalizeCdpUrl(options.cdpUrl);
   const timeoutMs = options.timeoutMs || 30000;
+  let response;
+  try {
+    response = await fetch(`${cdpUrl}/json`);
+  } catch (_) {
+    throw new Error('Cannot reach Chrome DevTools');
+  }
+  if (!response.ok) {
+    throw new Error(
+      `Chrome DevTools target list returned HTTP ${response.status}`
+    );
+  }
+
   let targets;
   try {
-    const response = await fetch(`${cdpUrl}/json`);
-    if (!response.ok) {
-      throw new Error(`GET /json returned ${response.status}`);
-    }
     targets = await response.json();
-  } catch (error) {
-    throw new Error(
-      `Cannot reach Chrome DevTools at ${cdpUrl}: ${
-        error && error.message ? error.message : String(error)
-      }`
-    );
+  } catch (_) {
+    throw new Error('Chrome DevTools returned an invalid target list');
   }
   const { page, pages } = selectWhatsAppPage(targets);
   if (!page) {
     throw new Error(
-      `No web.whatsapp.com page target at ${cdpUrl} (pages: ${pages
-        .map((target) => target.url || '?')
-        .join(', ')})`
+      `No web.whatsapp.com page target (${pages.length} page targets checked)`
     );
   }
   if (typeof WebSocket === 'undefined') {

@@ -13,7 +13,11 @@ const { buildPlan, validatePlan } = require('./lib/plan.cjs');
 const { applyKnownModuleIdUpdates } = require('./lib/apply-known-ids.cjs');
 const { buildProbeScript } = require('./lib/probe.cjs');
 const { classifyCommit } = require('./churn-report.cjs');
-const { isWhatsAppWebUrl, selectWhatsAppPage } = require('./lib/cdp.cjs');
+const {
+  evalInCdp,
+  isWhatsAppWebUrl,
+  selectWhatsAppPage,
+} = require('./lib/cdp.cjs');
 
 function fixtureModel() {
   return {
@@ -460,4 +464,22 @@ test('DevTools page selection requires the exact HTTPS WhatsApp Web origin', () 
   const selected = selectWhatsAppPage([...wrongPages, serviceWorker, realPage]);
   assert.equal(selected.page, realPage);
   assert.equal(selected.pages.length, wrongPages.length + 1);
+});
+
+test('DevTools diagnostics omit endpoint and unrelated page URLs', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => ({
+    ok: true,
+    json: async () => [{ type: 'page', url: 'https://example.test/private' }],
+  }));
+  const options = { cdpUrl: 'https://example.test/devtools' };
+  await assert.rejects(evalInCdp('', options), {
+    message: 'No web.whatsapp.com page target (1 page targets checked)',
+  });
+
+  fetch.mock.mockImplementation(async () => {
+    throw new Error('connection failed at https://example.test/devtools');
+  });
+  await assert.rejects(evalInCdp('', options), {
+    message: 'Cannot reach Chrome DevTools',
+  });
 });
