@@ -220,6 +220,9 @@ jobs:
       - name: Test chat getMessages media filters
         run: npx playwright test tests/chat-get-messages-media.unit.spec.ts --project tests
 
+      - name: Test label edit palette index zero
+        run: npx playwright test tests/labels-edit-color-zero.unit.spec.ts --project tests
+
       - uses: actions/github-script@v9
         id: versions
         with:
