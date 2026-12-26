@@ -70,7 +70,7 @@ export async function edit(
   opts: {
     name?: string;
     description?: string;
-    picture?: string;
+    picture?: string | null;
   }
 ): Promise<ResultCreateNewsletter> {
   let pic: string | undefined = undefined;
@@ -90,17 +90,21 @@ export async function edit(
     pic = await blobToBase64(pictureFile);
   }
 
+  const editDescription = typeof opts.description === 'string';
+  const editName = typeof opts.name === 'string' && opts.name.length > 0;
+  const editPicture = opts.picture === null || !!pic;
+
   await editNewsletterMetadataAction(
     await ensureNewsletter(newsletterId),
     {
-      editDescription: opts.description ? true : false,
-      editName: opts.name ? true : false,
-      editPicture: pic || opts.picture == null ? true : false,
+      editDescription,
+      editName,
+      editPicture,
     },
     {
       name: opts.name,
       description: opts.description,
-      picture: opts.picture == null ? null : pic,
+      picture: opts.picture === null ? null : editPicture ? pic : undefined,
     }
   );
 

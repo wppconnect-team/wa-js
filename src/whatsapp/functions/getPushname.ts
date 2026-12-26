@@ -24,8 +24,10 @@ export declare function getPushname(): string;
 export declare function getUserPrivacySettings(): {
   about: string;
   callAdd: string;
+  defenseMode?: string;
   groupAdd: string;
   lastSeen: string;
+  messages?: string;
   online: string;
   profilePicture: string;
   readReceipts: string;

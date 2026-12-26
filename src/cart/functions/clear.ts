@@ -47,5 +47,5 @@ export async function clear(wid: string): Promise<void> {
   cart.cartItemCollection?.reset();
   cart.set('message', '');
   cart.trigger('change:cartItemCollection');
-  updateCart(cart);
+  await updateCart(cart);
 }

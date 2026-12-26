@@ -302,6 +302,7 @@ test('submit rejects without sending the order when the cart bundle fails to loa
     '../../assert': { assertFindChat: async () => ({ id: '1@c.us' }) },
     '../../chat': {},
     '../../conn': { getMyUserId: () => undefined },
+    '../../whatsapp/enums': { SendMsgResult: { OK: 'OK' } },
     './': {},
   });
 
