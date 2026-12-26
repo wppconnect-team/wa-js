@@ -26,7 +26,7 @@ export async function getNewLabelColor(): Promise<number> {
 
   const newLabelColor = await LabelStore.getNextAvailableColor();
 
-  if (newLabelColor == null) {
+  if (!newLabelColor && newLabelColor !== 0) {
     throw new WPPError('cannot_get_color', `Can't get new label color`);
   }
 

@@ -32,6 +32,7 @@ class WPPError extends Error {
 interface LoadOptions {
   status?: boolean;
   sendToChat?: (params: any, state: any) => Promise<any>;
+  getMessageById?: () => Promise<any>;
 }
 
 function load(overrides: LoadOptions = {}) {
@@ -60,7 +61,18 @@ function load(overrides: LoadOptions = {}) {
     statusListeners: [] as any[],
     messageListeners: [] as any[],
     timeouts: [] as any[],
+    intervals: [] as any[],
     nextTimer: 1,
+  };
+  const message = {
+    id: rawMessage.id,
+    ack: 1,
+    on: (_event: string, fn: any) => state.messageListeners.push(fn),
+    off: (_event: string, fn: any) => {
+      state.messageListeners = state.messageListeners.filter(
+        (item: any) => item !== fn
+      );
+    },
   };
   const mediaPrep = {
     waitForPrep: async () => ({}),
@@ -70,16 +82,6 @@ function load(overrides: LoadOptions = {}) {
         }
       : function sendToChat() {
           return Promise.resolve().then(() => {
-            const message = {
-              id: rawMessage.id,
-              ack: 1,
-              on: (_event: string, fn: any) => state.messageListeners.push(fn),
-              off: (_event: string, fn: any) => {
-                state.messageListeners = state.messageListeners.filter(
-                  (item: any) => item !== fn
-                );
-              },
-            };
             state.listeners.slice().forEach((fn: any) => fn(message));
             return { messageSendResult: 'OK' };
           });
@@ -179,10 +181,7 @@ function load(overrides: LoadOptions = {}) {
         }
         if (id === '.') {
           return {
-            getMessageById: async () => ({
-              id: rawMessage.id,
-              ack: 1,
-            }),
+            getMessageById: overrides.getMessageById ?? (async () => message),
             markIsRead: async () => undefined,
             prepareMessageButtons: (message: any) => message,
             prepareRawMessage: async () => rawMessage,
@@ -193,8 +192,8 @@ function load(overrides: LoadOptions = {}) {
         }
         throw new Error(`Unexpected dependency ${id}`);
       },
-      setTimeout: (_fn: () => void, ms: number) => {
-        const entry = { id: state.nextTimer++, ms, cleared: false };
+      setTimeout: (fn: () => void, ms: number) => {
+        const entry = { id: state.nextTimer++, fn, ms, cleared: false };
         state.timeouts.push(entry);
         return entry.id;
       },
@@ -202,8 +201,15 @@ function load(overrides: LoadOptions = {}) {
         const entry = state.timeouts.find((item: any) => item.id === id);
         if (entry) entry.cleared = true;
       },
-      setInterval: () => 1,
-      clearInterval: () => undefined,
+      setInterval: (fn: () => void) => {
+        const entry = { id: state.nextTimer++, fn, cleared: false };
+        state.intervals.push(entry);
+        return entry.id;
+      },
+      clearInterval: (id: number) => {
+        const entry = state.intervals.find((item: any) => item.id === id);
+        if (entry) entry.cleared = true;
+      },
     }
   );
 
@@ -261,6 +267,61 @@ test('rejects a failed status send promptly and clears the status wait', async (
   expect((outcome as any).error).toBe(failure);
   expect(state.statusListeners).toEqual([]);
   expect(state.timeouts).toHaveLength(1);
+  expect(state.timeouts[0].cleared).toBe(true);
+});
+
+test('cancels status polling if the native send rejects after registration', async () => {
+  const failure = new Error('status send failed after registration');
+  let rejectSend: (error: Error) => void = () => undefined;
+  const send = new Promise((_resolve, reject) => {
+    rejectSend = reject;
+  });
+  const { state, sendFileMessage } = load({
+    status: true,
+    sendToChat: (_params, state) => {
+      state.statusListeners[0]({ id: 'me@c.us' }, 'MSG');
+      return send;
+    },
+  });
+  const pending = sendFileMessage(
+    'status@broadcast',
+    'data:image/jpeg;base64,AA',
+    {
+      type: 'image',
+    }
+  );
+  const outcome = pending.catch((error: Error) => error);
+  await expect.poll(() => state.intervals.length).toBe(1);
+  rejectSend(failure);
+
+  expect(await outcome).toBe(failure);
+  expect(state.messageListeners).toEqual([]);
+  expect(state.intervals[0].cleared).toBe(true);
+  expect(state.timeouts.every((timer: any) => timer.cleared)).toBe(true);
+});
+
+test('propagates a failed lookup when the status store registers the message', async () => {
+  const failure = new Error('status lookup failed');
+  const { state, sendFileMessage } = load({
+    status: true,
+    getMessageById: async () => {
+      throw failure;
+    },
+    sendToChat: (_params, state) => {
+      state.statusListeners[0]({ id: 'me@c.us' }, 'MSG');
+      return Promise.resolve();
+    },
+  });
+
+  const outcome = await settleWithin(
+    sendFileMessage('status@broadcast', 'data:image/jpeg;base64,AA', {
+      type: 'image',
+    })
+  );
+  expect(outcome.state).toBe('rejected');
+  expect((outcome as any).error).toBe(failure);
+  expect(state.statusListeners).toEqual([]);
+  expect(state.intervals).toHaveLength(0);
   expect(state.timeouts[0].cleared).toBe(true);
 });
 

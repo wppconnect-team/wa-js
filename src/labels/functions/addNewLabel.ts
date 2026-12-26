@@ -50,7 +50,8 @@ export async function addNewLabel(
 ) {
   assertIsBusiness();
 
-  let labelColor = options.labelColor ?? undefined;
+  let labelColor =
+    options.labelColor === 0 ? 0 : options.labelColor || undefined;
 
   if (labelColor === undefined) labelColor = await getNewLabelColor();
 

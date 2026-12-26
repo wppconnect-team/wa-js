@@ -494,8 +494,18 @@ export async function sendFileMessage(
   } else {
     // Forced a mode to return the ID since sendMediaResult was giving an error when sending with certain parameters.
     const msg = await new Promise<MsgModel>((resolve, reject) => {
+      function cleanup() {
+        clearInterval(interval);
+        clearTimeout(timeout);
+      }
+
+      function fail(error: unknown) {
+        cleanup();
+        reject(error);
+      }
+
       const timeout = setTimeout(() => {
-        reject(
+        fail(
           new WPPError(
             'timeout_on_send_status',
             'Timeout for wait response of send media status'
@@ -503,14 +513,15 @@ export async function sendFileMessage(
         );
       }, 30000);
 
-      const interval = setInterval(async () => {
-        const get = await getMessageById(message.id);
-        if (get.ack! > 0) {
-          clearInterval(interval);
-          clearTimeout(timeout);
-          resolve(get);
-        }
+      const interval = setInterval(() => {
+        getMessageById(message.id).then((get) => {
+          if (get.ack! > 0) {
+            cleanup();
+            resolve(get);
+          }
+        }, fail);
       }, 1500);
+      sendMsgResult.catch(fail);
     });
     return {
       id: msg.id?.toString(),
@@ -602,13 +613,13 @@ function waitForOwnStatusMsg(rawMessage: RawMessage): OwnMessageWait {
       );
     }, 30000);
 
-    async function fn(chat: ChatModel, msgKey: MsgKey) {
+    function fn(chat: ChatModel, msgKey: MsgKey) {
       if (!ownIds.has(chat.id.toString())) {
         return;
       }
 
       detach();
-      resolve(await getMessageById(msgKey));
+      getMessageById(msgKey).then(resolve, reject);
     }
 
     detach = () => {

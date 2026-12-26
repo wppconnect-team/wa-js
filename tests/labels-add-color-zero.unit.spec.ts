@@ -127,6 +127,13 @@ test('addNewLabel generates a color when labelColor is omitted', async () => {
   expect(api.generated.calls).toBe(1);
 });
 
+test('addNewLabel treats an empty color string as omitted', async () => {
+  const api = addNewLabelApi({ generatedColor: 2 });
+  await api.addNewLabel('Family', { labelColor: '' });
+  expect(api.calls).toEqual([['Family', 2]]);
+  expect(api.generated.calls).toBe(1);
+});
+
 test('getNewLabelColor returns palette index 0 from the native color picker', async () => {
   const api = getNewLabelColorApi(0);
 

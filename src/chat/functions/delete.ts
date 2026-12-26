@@ -49,7 +49,7 @@ async function _delete(chatId: string | Wid) {
   }
 
   await actionSettled;
-  if (actionFailed) {
+  if (actionFailed && status >= 200 && status < 300) {
     status = 500;
   }
 

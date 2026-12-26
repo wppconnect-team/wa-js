@@ -48,7 +48,7 @@ export async function clear(chatId: string | Wid, keepStarred = true) {
   }
 
   await actionSettled;
-  if (actionFailed) {
+  if (actionFailed && status >= 200 && status < 300) {
     status = 500;
   }
 

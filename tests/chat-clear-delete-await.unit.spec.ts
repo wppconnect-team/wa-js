@@ -188,3 +188,19 @@ test('delete preserves the status from the bridge response', async () => {
     status: 403,
   });
 });
+
+test('clear and delete keep a specific bridge failure when cleanup also rejects', async () => {
+  const chat: any = { promises: {} };
+  const failure = new Error('cleanup rejected');
+  const clearing = clearHarness(chat, () => {
+    chat.promises.sendClear = Promise.resolve({ status: 403 });
+    return Promise.reject(failure);
+  });
+  const deleting = deleteHarness(chat, () => {
+    chat.promises.sendDelete = Promise.resolve({ status: 404 });
+    return Promise.reject(failure);
+  });
+
+  expect((await clearing.clear('1@c.us')).status).toBe(403);
+  expect((await deleting.delete('1@c.us')).status).toBe(404);
+});

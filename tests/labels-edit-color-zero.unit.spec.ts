@@ -85,3 +85,9 @@ test('editLabel keeps the existing color when labelColor is omitted', async () =
   expect(api.calls).toHaveLength(1);
   expect(api.calls[0]).toEqual(['42', 'Family', 0, 1]);
 });
+
+test('editLabel treats an empty color string as omitted', async () => {
+  const api = labelsApi();
+  await api.editLabel('42', { labelColor: '' });
+  expect(api.calls).toEqual([['42', 'Family', 0, 1]]);
+});
