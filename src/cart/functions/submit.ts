@@ -100,8 +100,34 @@ export async function submit(
     options
   );
   await addAndSendMsgToChat(chat, message as any);
-  updateCart(cart);
-  await clear(wid);
+  let cartFailed = false;
+  let cartError: unknown;
+  try {
+    await updateCart(cart);
+  } catch (error) {
+    cartFailed = true;
+    cartError = error;
+  }
+  try {
+    await clear(wid);
+  } catch (error) {
+    if (!cartFailed) {
+      cartFailed = true;
+      cartError = error;
+    }
+  }
+  if (cartFailed) {
+    throw new WPPError(
+      'cart_update_failed_after_send',
+      'Order request was sent, but the cart update failed',
+      {
+        sent: true,
+        orderId: order.id,
+        messageId: (message as any).id,
+        cause: cartError,
+      }
+    );
+  }
   if (!order.id) {
     throw new WPPError(
       'error_send_order_request',
