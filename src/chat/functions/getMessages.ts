@@ -132,7 +132,9 @@ export async function getMessages(
     count = Infinity;
   }
 
-  if (!options.id && id) {
+  // Media filters must not reserve a slot for the default lastReceivedKey
+  // anchor: it is only appended to plain history and may not be media.
+  if (!options.id && id && options.media === undefined) {
     count--;
   }
 
@@ -256,7 +258,7 @@ export async function getMessages(
     }
   }
 
-  if (!options.id && id) {
+  if (!options.id && id && options.media === undefined) {
     const msg = MsgStore.get(id);
     if (msg) {
       msgs.push(msg.attributes);
