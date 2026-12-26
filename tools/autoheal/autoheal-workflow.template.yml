@@ -165,7 +165,8 @@ jobs:
           npx tsc --noEmit
           npm run lint
           npm run build:prd
-          npx playwright test --project tests
+          npm run test:autoheal
+          npx playwright test tests/loader-known-module-id.unit.spec.ts --project tests
           node tools/autoheal/sense.cjs --input tools/autoheal/reports/latest-audit.json
           git config user.name "wppconnect-autoheal[bot]"
           git config user.email "wppconnect-autoheal[bot]@users.noreply.github.com"

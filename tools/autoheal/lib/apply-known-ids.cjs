@@ -108,16 +108,21 @@ function applyKnownModuleIdUpdates(worktree, updates, options = {}) {
     output = output.slice(0, r.start) + r.text + output.slice(r.end);
   }
 
-  if (!dryRun && applied.length > 0) {
+  // Refuse the whole plan if any requested update is skipped. Writing only
+  // the valid subset would leave partially refreshed metadata behind even
+  // though the caller rejects the plan with exit code 2.
+  const refused = skipped.length > 0;
+  if (!dryRun && applied.length > 0 && !refused) {
     fs.writeFileSync(filePath, output, 'utf8');
   }
 
   return {
     file: TARGET_REL,
     dryRun,
-    changed: applied.length > 0 && !dryRun,
+    changed: applied.length > 0 && !dryRun && !refused,
     applied,
     skipped,
+    refused,
   };
 }
 

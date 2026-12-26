@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
+const { spawnSync } = require('child_process');
 const path = require('path');
 
 const { loadModel, DEFAULT_REPO_ROOT } = require('./lib/model.cjs');
@@ -185,6 +186,7 @@ test('generated live probe is read-only and embeds known module ids only', () =>
   const script = buildProbeScript(fixtureModel());
   assert.match(script, /window\.WPP\.whatsapp/);
   assert.match(script, /WAWebOld/);
+  assert.match(script, /'contants'/);
   assert.doesNotMatch(script, /fallback_/);
   assert.doesNotMatch(script, /\.send\(|\.delete\(|ensureLazyModule\(/);
 });
@@ -211,15 +213,27 @@ test('applies known module id updates by AST position with dry-run support', () 
 
   const dry = applyKnownModuleIdUpdates(tmp, updates, { dryRun: true });
   assert.equal(dry.changed, false);
+  assert.equal(dry.refused, true);
   assert.equal(dry.applied.length, 1);
   assert.equal(fs.readFileSync(file, 'utf8'), original);
 
-  const applied = applyKnownModuleIdUpdates(tmp, updates, { dryRun: false });
+  const partial = applyKnownModuleIdUpdates(tmp, updates, { dryRun: false });
+  assert.equal(partial.changed, false);
+  assert.equal(partial.refused, true);
+  assert.deepEqual(partial.applied, [
+    { name: 'moved', from: 'WAWebOld', to: 'WAWebNew' },
+  ]);
+  assert.equal(partial.skipped.length, 3);
+  assert.equal(fs.readFileSync(file, 'utf8'), original);
+
+  const applied = applyKnownModuleIdUpdates(tmp, [updates[0]], {
+    dryRun: false,
+  });
   assert.equal(applied.changed, true);
+  assert.equal(applied.refused, false);
   assert.deepEqual(applied.applied, [
     { name: 'moved', from: 'WAWebOld', to: 'WAWebNew' },
   ]);
-  assert.equal(applied.skipped.length, 3);
   const text = fs.readFileSync(file, 'utf8');
   assert.match(text, /moved: 'WAWebNew'/);
   assert.match(text, /stable: 'WAWebStable'/);
@@ -242,8 +256,88 @@ test('rejects unsafe target ids in apply step', () => {
     { dryRun: false }
   );
   assert.equal(result.applied.length, 0);
+  assert.equal(result.refused, true);
   assert.equal(result.skipped[0].reason, 'unsafe_target_id');
   assert.match(fs.readFileSync(file, 'utf8'), /moved: 'WAWebOld'/);
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('CLI helpers enforce plan validation and exit codes', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'autoheal-cli-'));
+  const worktree = path.join(tmp, 'wa-js');
+  const file = path.join(worktree, 'src', 'loader', 'knownModuleIds.ts');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const original =
+    "export const KNOWN_MODULE_IDS = {\n  moved: 'WAWebOld',\n};\n";
+  fs.writeFileSync(file, original, 'utf8');
+
+  const plan = buildPlan(
+    classify(fixtureAudit(), fixtureModel()),
+    fixtureModel()
+  );
+  const validPlan = path.join(tmp, 'valid-plan.json');
+  fs.writeFileSync(validPlan, JSON.stringify(plan), 'utf8');
+  const invalidPlan = path.join(tmp, 'invalid-plan.json');
+  const widened = structuredClone(plan);
+  widened.safeFixes.knownModuleIds[0].to = "WAWebNew'; process.exit(1); //";
+  fs.writeFileSync(invalidPlan, JSON.stringify(widened), 'utf8');
+
+  const node = (script, args) =>
+    spawnSync(process.execPath, [path.join(__dirname, script), ...args], {
+      encoding: 'utf8',
+    });
+
+  const validated = node('validate-plan.cjs', ['--plan', validPlan]);
+  assert.equal(validated.status, 0);
+  assert.match(validated.stdout, /Valid auto-heal plan/);
+  const rejected = node('validate-plan.cjs', ['--plan', invalidPlan]);
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /Invalid auto-heal plan/);
+
+  const dry = node('apply-safe.cjs', [
+    '--plan',
+    validPlan,
+    '--worktree',
+    worktree,
+    '--dry-run',
+  ]);
+  assert.equal(dry.status, 1);
+  assert.equal(JSON.parse(dry.stdout).refused, false);
+  assert.equal(fs.readFileSync(file, 'utf8'), original);
+
+  const invalidApply = node('apply-safe.cjs', [
+    '--plan',
+    invalidPlan,
+    '--worktree',
+    worktree,
+    '--apply',
+  ]);
+  assert.equal(invalidApply.status, 2);
+  assert.equal(fs.readFileSync(file, 'utf8'), original);
+
+  const applied = node('apply-safe.cjs', [
+    '--plan',
+    validPlan,
+    '--worktree',
+    worktree,
+    '--apply',
+  ]);
+  assert.equal(applied.status, 0);
+  assert.equal(JSON.parse(applied.stdout).changed, true);
+  assert.match(fs.readFileSync(file, 'utf8'), /moved: 'WAWebNew'/);
+
+  const conflicting = node('apply-safe.cjs', [
+    '--plan',
+    validPlan,
+    '--worktree',
+    worktree,
+    '--apply',
+  ]);
+  assert.equal(conflicting.status, 2);
+  const conflictResult = JSON.parse(conflicting.stdout);
+  assert.equal(conflictResult.changed, false);
+  assert.equal(conflictResult.refused, true);
+  assert.match(fs.readFileSync(file, 'utf8'), /moved: 'WAWebNew'/);
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
@@ -329,6 +423,9 @@ test('workflow template separates read-only probe from validated write job', () 
     /validate-plan\.cjs --plan tools\/autoheal\/reports\/latest-plan\.json/
   );
   assert.doesNotMatch(publish, /wa-live-readonly/);
+  assert.match(publish, /npm run test:autoheal/);
+  assert.match(publish, /tests\/loader-known-module-id\.unit\.spec\.ts/);
+  assert.doesNotMatch(publish, /playwright test --project tests/);
   assert.ok(
     publish.indexOf('Validate auto-heal plan') <
       publish.indexOf('AUTOHEAL_APP_TOKEN')

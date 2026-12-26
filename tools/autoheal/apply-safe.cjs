@@ -6,8 +6,9 @@
  *
  * Only `safeFixes.knownModuleIds` is written, and only by exact AST position in
  * `src/loader/knownModuleIds.ts`. Dry-run is the default; pass `--apply` to
- * write. Skipped or conflicting entries make the command exit 2 so a workflow
- * can refuse to open a PR from a partial plan.
+ * write. Any skipped or conflicting entry makes the command refuse the whole
+ * plan without writing and exit 2, so a workflow never opens a PR from a
+ * partial plan.
  *
  * Usage:
  *   node tools/autoheal/apply-safe.cjs --plan <plan.json> --worktree <wa-js> [--apply]

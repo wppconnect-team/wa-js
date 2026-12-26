@@ -50,7 +50,7 @@ function buildProbeScript(model) {
     const cm = bl && bl.__debug && bl.__debug.componentMap;
     if (cm && typeof cm.keys === 'function') out.componentMap = [...cm.keys()];
   } catch (e) { out.probeErrors.push('bootloader:' + String(e && e.message || e)); }
-  const dirs = ['functions', 'models', 'collections', 'stores', 'misc', 'enums', 'multidevice', 'websocket'];
+  const dirs = ['functions', 'models', 'collections', 'stores', 'misc', 'enums', 'contants', 'multidevice', 'websocket'];
   const root = window.WPP && window.WPP.whatsapp;
   if (!root) { out.probeErrors.push('no WPP.whatsapp'); return JSON.stringify(out); }
   let idMap = null;

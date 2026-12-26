@@ -46,16 +46,16 @@ Exit codes:
 
 - `sense.cjs`: `0` no actionable drift, `1` R1 apply candidate exists, `2` blocking/unexplained drift, other non-zero runtime failure.
 - `validate-plan.cjs`: `0` plan is valid and narrowly scoped to R1 `knownModuleIds`; non-zero invalid or widened plan.
-- `apply-safe.cjs`: `0` clean/applied, `1` changes pending in dry-run, `2` skipped, conflicting or invalid plan. Never open a PR when apply exits `2`.
+- `apply-safe.cjs`: `0` clean/applied, `1` changes pending in dry-run, `2` skipped, conflicting or invalid plan. It refuses the entire plan without writing when any entry is skipped. Never open a PR when apply exits `2`.
 
-Generated `reports/` and `.runtime/` files are ignored. The validator rejects plans with unexpected target files, `fallback_*` targets, unsafe module ids, non-empty `lazyMetadata`, mismatched branch/fingerprint/title/file scope, or missing blocking issue drafts. `apply-safe` only edits exact AST positions in `src/loader/knownModuleIds.ts`, rejects duplicate/missing keys, current-value mismatches, `fallback_*` targets and unsafe target ids, and only emits low-risk metadata changes.
+Generated `reports/` and `.runtime/` files are ignored. The validator rejects plans with unexpected target files, `fallback_*` targets, unsafe module ids, non-empty `lazyMetadata`, mismatched branch/fingerprint/title/file scope, or missing blocking issue drafts. `apply-safe` only edits exact AST positions in `src/loader/knownModuleIds.ts`, refuses the whole plan when any entry is a duplicate/missing key, current-value mismatch, `fallback_*` target or unsafe target id, and only emits low-risk metadata changes.
 
 ## Workflow activation
 
 `autoheal-workflow.template.yml` is a design template and is not active. It splits the security boundary into two jobs:
 
 1. `probe` runs only on the dedicated `[self-hosted, wa-live-readonly]` runner with `contents: read`. It never receives `AUTOHEAL_APP_TOKEN`, checks out with `persist-credentials: false`, runs the read-only live probe and uploads only the audit/report/plan artifact.
-2. `publish` runs on GitHub-hosted `ubuntu-latest` with no DevTools/live session. It downloads the artifact, validates the plan with `validate-plan.cjs` before any write, and exposes `AUTOHEAL_APP_TOKEN` only to the issue/PR publishing steps. It applies R1 metadata updates on a branch, runs the full validation suite, pushes the branch and opens or reuses one deduplicated draft PR or issue.
+2. `publish` runs on GitHub-hosted `ubuntu-latest` with no DevTools/live session. It downloads the artifact, validates the plan with `validate-plan.cjs` before any write, and exposes `AUTOHEAL_APP_TOKEN` only to the issue/PR publishing steps. It applies R1 metadata updates on a branch, runs `tsc`, lint, `build:prd`, the toolkit tests and `tests/loader-known-module-id.unit.spec.ts` (the full Playwright suite runs on the draft PR's CI), pushes the branch and opens or reuses one deduplicated draft PR or issue.
 
 The recommended rollout is report-only first, then deduplicated issues, then draft PRs for R1 only. Enabling it requires a maintainer decision on all of:
 
