@@ -226,6 +226,9 @@ jobs:
       - name: Test label creation palette index zero
         run: npx playwright test tests/labels-add-color-zero.unit.spec.ts --project tests
 
+      - name: Test chat list anchor handling
+        run: npx playwright test tests/chat-list-anchor.unit.spec.ts --project tests
+
       - uses: actions/github-script@v9
         id: versions
         with:
