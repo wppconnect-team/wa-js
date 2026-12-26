@@ -54,8 +54,10 @@ Generated `reports/` and `.runtime/` files are ignored. The validator rejects pl
 
 `autoheal-workflow.template.yml` is a design template and is not active. It splits the security boundary into two jobs:
 
-1. `probe` runs only on the dedicated `[self-hosted, wa-live-readonly]` runner with `contents: read`. It never receives `AUTOHEAL_APP_TOKEN`, checks out with `persist-credentials: false`, runs the read-only live probe and uploads only the audit/report/plan artifact.
-2. `publish` runs on GitHub-hosted `ubuntu-latest` with no DevTools/live session. It downloads the artifact, validates the plan with `validate-plan.cjs` before any write, and exposes `AUTOHEAL_APP_TOKEN` only to the issue/PR publishing steps. It applies R1 metadata updates on a branch, runs `tsc`, lint, `build:prd`, the toolkit tests and `tests/loader-known-module-id.unit.spec.ts` (the full Playwright suite runs on the draft PR's CI), pushes the branch and opens or reuses one deduplicated draft PR or issue.
+1. `probe` runs only on the dedicated `[self-hosted, wa-live-readonly]` runner with `contents: read`. It never receives `AUTOHEAL_APP_TOKEN`, checks out the run's immutable `github.sha` with `persist-credentials: false`, runs the read-only live probe and uploads only the audit/report/plan artifact.
+2. `publish` runs on GitHub-hosted `ubuntu-latest` with no DevTools/live session. It checks out the same immutable `github.sha`, downloads the artifact, validates the plan with `validate-plan.cjs` before any write, and exposes `AUTOHEAL_APP_TOKEN` only to the issue/PR publishing steps. It applies R1 metadata updates on a branch, runs `tsc`, lint, `build:prd`, the toolkit tests and `tests/loader-known-module-id.unit.spec.ts` (the full Playwright suite runs on the draft PR's CI), pushes the branch and opens or reuses one deduplicated draft PR or issue.
+
+Pinning both jobs to the same immutable `github.sha` prevents a concurrent merge to `main` from making `publish` interpret the artifact with different source or validation code. The CDP helper selects a DevTools page only when its parsed URL origin is exactly `https://web.whatsapp.com`; HTTP, different-port and lookalike-subdomain origins are skipped.
 
 The recommended rollout is report-only first, then deduplicated issues, then draft PRs for R1 only. Enabling it requires a maintainer decision on all of:
 

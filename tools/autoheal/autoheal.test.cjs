@@ -13,6 +13,7 @@ const { buildPlan, validatePlan } = require('./lib/plan.cjs');
 const { applyKnownModuleIdUpdates } = require('./lib/apply-known-ids.cjs');
 const { buildProbeScript } = require('./lib/probe.cjs');
 const { classifyCommit } = require('./churn-report.cjs');
+const { isWhatsAppWebUrl, selectWhatsAppPage } = require('./lib/cdp.cjs');
 
 function fixtureModel() {
   return {
@@ -406,6 +407,10 @@ test('workflow template separates read-only probe from validated write job', () 
   assert.ok(probeStart >= 0 && publishStart > probeStart);
   const probe = template.slice(probeStart, publishStart);
   const publish = template.slice(publishStart);
+  for (const job of [probe, publish]) {
+    assert.match(job, /ref: \$\{\{ github\.sha \}\}/);
+    assert.doesNotMatch(job, /ref: main/);
+  }
 
   assert.match(probe, /runs-on: \[self-hosted, wa-live-readonly\]/);
   assert.match(probe, /permissions:\n\s+contents: read/);
@@ -430,4 +435,29 @@ test('workflow template separates read-only probe from validated write job', () 
     publish.indexOf('Validate auto-heal plan') <
       publish.indexOf('AUTOHEAL_APP_TOKEN')
   );
+});
+
+test('DevTools page selection requires the exact HTTPS WhatsApp Web origin', () => {
+  const wrongPages = [
+    { type: 'page', url: 'https://web.whatsapp.com.evil.test/' },
+    { type: 'page', url: 'https://evil.test/web.whatsapp.com/' },
+    { type: 'page', url: 'http://web.whatsapp.com/' },
+    { type: 'page', url: 'https://web.whatsapp.com:8443/' },
+    { type: 'page', url: 'not a url' },
+  ];
+  const serviceWorker = {
+    type: 'service_worker',
+    url: 'https://web.whatsapp.com/',
+  };
+  const realPage = { type: 'page', url: 'https://web.whatsapp.com/send' };
+
+  assert.equal(isWhatsAppWebUrl(realPage.url), true);
+  for (const target of wrongPages) {
+    assert.equal(isWhatsAppWebUrl(target.url), false);
+  }
+  assert.equal(selectWhatsAppPage(wrongPages).page, null);
+  assert.equal(selectWhatsAppPage([...wrongPages, serviceWorker]).page, null);
+  const selected = selectWhatsAppPage([...wrongPages, serviceWorker, realPage]);
+  assert.equal(selected.page, realPage);
+  assert.equal(selected.pages.length, wrongPages.length + 1);
 });

@@ -14,6 +14,8 @@
 #   - `publish` runs on GitHub-hosted `ubuntu-latest` with no DevTools/live
 #     session. It downloads the artifact, validates the plan before any write,
 #     and exposes AUTOHEAL_APP_TOKEN only to the issue/PR publishing steps.
+# Both jobs pin github.sha so a concurrent merge to main cannot make publish
+# validate or apply the probe artifact with different source code.
 #
 # Policy: read-only probe; draft PR for deterministic knownModuleId refreshes
 # only; issue for unresolved drift; never merge, never push to main, never
@@ -43,10 +45,10 @@ jobs:
     outputs:
       exit_code: ${{ steps.sense.outputs.exit_code }}
     steps:
-      - name: Checkout main
+      - name: Checkout pinned commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Setup Node
@@ -91,10 +93,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout main
+      - name: Checkout pinned commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Setup Node

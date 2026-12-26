@@ -7,6 +7,25 @@
  */
 
 const DEFAULT_CDP_URL = 'http://127.0.0.1:9222';
+const WHATSAPP_WEB_ORIGIN = 'https://web.whatsapp.com';
+
+function isWhatsAppWebUrl(value) {
+  try {
+    return new URL(String(value || '')).origin === WHATSAPP_WEB_ORIGIN;
+  } catch (_) {
+    return false;
+  }
+}
+
+function selectWhatsAppPage(targets) {
+  const pages = (Array.isArray(targets) ? targets : []).filter(
+    (target) => target && target.type === 'page'
+  );
+  return {
+    page: pages.find((target) => isWhatsAppWebUrl(target.url)) || null,
+    pages,
+  };
+}
 
 function normalizeCdpUrl(value) {
   return String(
@@ -53,12 +72,7 @@ async function evalInCdp(script, options = {}) {
       }`
     );
   }
-  const pages = (Array.isArray(targets) ? targets : []).filter(
-    (target) => target.type === 'page'
-  );
-  const page = pages.find((target) =>
-    /web\.whatsapp\.com/.test(String(target.url || ''))
-  );
+  const { page, pages } = selectWhatsAppPage(targets);
   if (!page) {
     throw new Error(
       `No web.whatsapp.com page target at ${cdpUrl} (pages: ${pages
@@ -135,4 +149,11 @@ async function evalInCdp(script, options = {}) {
   }
 }
 
-module.exports = { DEFAULT_CDP_URL, normalizeCdpUrl, evalInCdp };
+module.exports = {
+  DEFAULT_CDP_URL,
+  WHATSAPP_WEB_ORIGIN,
+  normalizeCdpUrl,
+  isWhatsAppWebUrl,
+  selectWhatsAppPage,
+  evalInCdp,
+};
