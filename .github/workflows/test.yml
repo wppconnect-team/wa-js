@@ -70,6 +70,9 @@ jobs:
       - name: Test newsletter actions with a Wid id
         run: npx playwright test tests/newsletter-wid-id.unit.spec.ts --project tests
 
+      - name: Test newsletter edit metadata flags
+        run: npx playwright test tests/newsletter-edit-flags.unit.spec.ts --project tests
+
       - name: Test username validation with a non-string value
         run: npx playwright test tests/username-input-type.unit.spec.ts --project tests
 
