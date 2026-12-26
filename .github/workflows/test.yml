@@ -76,6 +76,9 @@ jobs:
       - name: Test username validation with a non-string value
         run: npx playwright test tests/username-input-type.unit.spec.ts --project tests
 
+      - name: Test privacy call-add and messages setters
+        run: npx playwright test tests/privacy-calladd-messages.unit.spec.ts --project tests
+
       - name: Test number lookup for aliases resolved to a LID
         run: npx playwright test tests/contact-query-wid-exists.unit.spec.ts --project tests
 
