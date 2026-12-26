@@ -47,6 +47,18 @@ export declare function setPrivacyForOneCategory(attrs: {
   value: 'all' | 'match_last_seen';
 }): Promise<void>;
 
+/** For set privacy for who can call you */
+export declare function setPrivacyForOneCategory(attrs: {
+  name: 'calladd';
+  value: 'all' | 'known' | 'contacts' | 'screen';
+}): Promise<void>;
+
+/** For set privacy for who can send you messages */
+export declare function setPrivacyForOneCategory(attrs: {
+  name: 'messages';
+  value: 'all' | 'contacts';
+}): Promise<void>;
+
 /** For set privacy who can you see your read receipts */
 export declare function setPrivacyForOneCategory(attrs: {
   name: 'readreceipts';
