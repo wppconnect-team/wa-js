@@ -211,8 +211,32 @@ jobs:
       - name: Test membership request participants
         run: npx playwright test tests/group-membership.unit.spec.ts --project tests
 
+      - name: Test group role helper delegation
+        run: npx playwright test tests/group-role-helpers.unit.spec.ts --project tests
+
       - name: Test chat list onlyUsers with LID chats
         run: npx playwright test tests/chat-list-only-users.unit.spec.ts --project tests
+
+      - name: Test chat getMessages media filters
+        run: npx playwright test tests/chat-get-messages-media.unit.spec.ts --project tests
+
+      - name: Test label edit palette index zero
+        run: npx playwright test tests/labels-edit-color-zero.unit.spec.ts --project tests
+
+      - name: Test label creation palette index zero
+        run: npx playwright test tests/labels-add-color-zero.unit.spec.ts --project tests
+
+      - name: Test chat list anchor handling
+        run: npx playwright test tests/chat-list-anchor.unit.spec.ts --project tests
+
+      - name: Test order status persistence before customer notification
+        run: npx playwright test tests/order-status-persist.unit.spec.ts --project tests
+
+      - name: Test sendFileMessage failed sends
+        run: npx playwright test tests/chat-send-file-reject.unit.spec.ts --project tests
+
+      - name: Test chat clear and delete action promises
+        run: npx playwright test tests/chat-clear-delete-await.unit.spec.ts --project tests
 
       - uses: actions/github-script@v9
         id: versions

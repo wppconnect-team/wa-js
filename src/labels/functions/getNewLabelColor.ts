@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { assertColor, assertIsBusiness } from '../../assert';
+import { assertIsBusiness } from '../../assert';
 import { WPPError } from '../../util';
 import { LabelStore } from '../../whatsapp';
 
@@ -26,9 +26,9 @@ export async function getNewLabelColor(): Promise<number> {
 
   const newLabelColor = await LabelStore.getNextAvailableColor();
 
-  if (!newLabelColor) {
+  if (!newLabelColor && newLabelColor !== 0) {
     throw new WPPError('cannot_get_color', `Can't get new label color`);
   }
 
-  return assertColor(Number(newLabelColor));
+  return Number(newLabelColor);
 }

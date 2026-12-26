@@ -49,9 +49,10 @@ export async function editLabel(id: string, options: EditLabelOptions = {}) {
     throw new WPPError('label_not_exist', `Label with id ${id} not exist`);
   }
 
-  let labelColor = options.labelColor || undefined;
+  let labelColor =
+    options.labelColor === 0 ? 0 : options.labelColor || undefined;
 
-  if (labelColor) {
+  if (labelColor !== undefined) {
     if (typeof labelColor === 'string' && labelColor.length > 2) {
       labelColor = getAllLabelColors().findIndex(
         (value: string) => value === labelColor
@@ -67,7 +68,7 @@ export async function editLabel(id: string, options: EditLabelOptions = {}) {
     id,
     options.name || label.name,
     0,
-    labelColor || (label!.colorIndex as any)
+    labelColor ?? (label!.colorIndex as any)
   );
   return await getLabelById(id.toString());
 }

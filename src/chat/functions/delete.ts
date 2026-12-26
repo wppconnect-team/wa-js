@@ -28,15 +28,29 @@ async function _delete(chatId: string | Wid) {
 
   const chat = await assertFindChat(wid);
 
-  sendDelete(chat);
-
+  const action: Promise<any> | undefined = sendDelete(chat);
+  const request = chat.promises.sendDelete;
   let status = 200;
+  let actionFailed = false;
+  const actionSettled = action
+    ? action.then(
+        () => undefined,
+        () => {
+          actionFailed = true;
+        }
+      )
+    : Promise.resolve();
 
-  if (chat.promises.sendDelete) {
-    const result = await chat.promises.sendDelete.catch(() => ({
+  if (request) {
+    const result = await request.catch(() => ({
       status: 500,
     }));
-    status = result.status || status;
+    status = result?.status || status;
+  }
+
+  await actionSettled;
+  if (actionFailed && status >= 200 && status < 300) {
+    status = 500;
   }
 
   return {

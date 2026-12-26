@@ -28,15 +28,28 @@ export async function clear(chatId: string | Wid, keepStarred = true) {
 
   const chat = assertGetChat(wid);
 
-  sendClear(chat, keepStarred);
-
+  const action: Promise<any> | undefined = sendClear(chat, keepStarred);
   let status = 200;
+  let actionFailed = false;
+  const actionSettled = action
+    ? action.then(
+        () => undefined,
+        () => {
+          actionFailed = true;
+        }
+      )
+    : Promise.resolve();
 
   if (chat.promises.sendClear) {
     const result = await chat.promises.sendClear.catch(() => ({
       status: 500,
     }));
-    status = result.status || status;
+    status = result?.status || status;
+  }
+
+  await actionSettled;
+  if (actionFailed && status >= 200 && status < 300) {
+    status = 500;
   }
 
   return {
