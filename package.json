@@ -45,7 +45,8 @@
     "wa-source:populate": "ts-node ./src/tools/populateWaSources.ts",
     "watch": "webpack watch --devtool inline-source-map --mode development",
     "test:minimatch": "node --test test/minimatch-compat.test.cjs",
-    "test:link-preview": "node --test test/link-preview.test.mjs"
+    "test:link-preview": "node --test test/link-preview.test.mjs",
+    "test:autoheal": "node --test tools/autoheal/autoheal.test.cjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
