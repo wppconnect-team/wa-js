@@ -41,6 +41,7 @@ import { getMyUserId } from '../../conn';
 import { createWid, WPPError } from '../../util';
 import { CartStore } from '../../whatsapp';
 import { ensureCartActions } from '../../whatsapp/cartActions';
+import { SendMsgResult } from '../../whatsapp/enums';
 import {
   addAndSendMsgToChat,
   createOrder,
@@ -72,6 +73,12 @@ export async function submit(
   await ensureCartActions(['updateCart']);
   const chat = await assertFindChat(createWid(wid!)!);
   const order = await createOrder(chat.id, cart.cartItemCollection.toArray());
+  if (!order.id) {
+    throw new WPPError(
+      'error_send_order_request',
+      'Error when creating order request'
+    );
+  }
 
   const totalPrice = order.price?.total;
 
@@ -99,7 +106,16 @@ export async function submit(
     },
     options
   );
-  await addAndSendMsgToChat(chat, message as any);
+  const [sentMessage, sendResult] = await Promise.all(
+    await addAndSendMsgToChat(chat, message as any)
+  );
+  if (sendResult.messageSendResult !== SendMsgResult.OK) {
+    throw new WPPError(
+      'error_send_order_request',
+      'Error when sending order request',
+      { orderId: order.id, sendResult }
+    );
+  }
   let cartFailed = false;
   let cartError: unknown;
   try {
@@ -123,16 +139,10 @@ export async function submit(
       {
         sent: true,
         orderId: order.id,
-        messageId: (message as any).id,
+        messageId: sentMessage.id,
         cause: cartError,
       }
     );
   }
-  if (!order.id) {
-    throw new WPPError(
-      'error_send_order_request',
-      `Error when sending order request`
-    );
-  }
-  return await getMessageById((message as any).id);
+  return await getMessageById(sentMessage.id);
 }

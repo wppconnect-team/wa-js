@@ -83,7 +83,7 @@ function clearHarness(updateCart: () => Promise<void>) {
 }
 
 interface SubmitHooks {
-  send?: (message: any) => Promise<void>;
+  send?: (message: any) => Promise<string | void>;
   clear?: () => Promise<void>;
 }
 
@@ -114,10 +114,16 @@ function submitHarness(
     '../../util': { createWid: (id: string) => id, WPPError },
     '../../whatsapp': { CartStore: { findCart: () => cart } },
     '../../whatsapp/cartActions': { ensureCartActions: async () => undefined },
+    '../../whatsapp/enums': { SendMsgResult: { OK: 'OK' } },
     '../../whatsapp/functions': {
       addAndSendMsgToChat: async (_chat: any, message: any) => {
         calls.push('send');
-        if (hooks.send) await hooks.send(message);
+        return [
+          Promise.resolve({ id: 'MSG' }),
+          (async () => ({
+            messageSendResult: (await hooks.send?.(message)) ?? 'OK',
+          }))(),
+        ];
       },
       createOrder: async () => ({
         id: 'ORDER',
@@ -187,8 +193,7 @@ test('submit waits for the cart update before clearing the cart', async () => {
   });
 
   const pending = api.submit('1@c.us', 'order note');
-  await microtasks();
-  expect(calls).toEqual(['send', 'db-start']);
+  await expect.poll(() => calls).toEqual(['send', 'db-start']);
 
   db.resolve();
   await pending;
@@ -216,8 +221,7 @@ test('submit reports the sent order id when cart persistence fails after sending
     () => null,
     (error: any) => error
   );
-  await microtasks();
-  expect(calls).toEqual(['send', 'db-start']);
+  await expect.poll(() => calls).toEqual(['send', 'db-start']);
   expect(sentOrderIds).toEqual(['ORDER']);
 
   const failure = new Error('update failed');
@@ -299,4 +303,30 @@ test('submit keeps an order send failure distinct and leaves the cart untouched'
   expect(error).toBe(sendFailure);
   expect(error.code).toBeUndefined();
   expect(calls).toEqual(['send', 'send-failed']);
+});
+
+test('submit waits for native send confirmation and preserves the cart on failure', async () => {
+  const calls: string[] = [];
+  const nativeSend = createDeferred(false);
+  const api = submitHarness(
+    calls,
+    async () => {
+      calls.push('db-start');
+    },
+    { send: async () => nativeSend.promise.then(() => 'ERROR_NETWORK') }
+  );
+
+  const outcome = api.submit('1@c.us').then(
+    () => null,
+    (error: any) => error
+  );
+  await microtasks();
+  expect(calls).toEqual(['send']);
+  nativeSend.resolve();
+
+  const error = await outcome;
+  expect(error.code).toBe('error_send_order_request');
+  expect(error.sendResult.messageSendResult).toBe('ERROR_NETWORK');
+  expect(error.sent).toBeUndefined();
+  expect(calls).toEqual(['send']);
 });

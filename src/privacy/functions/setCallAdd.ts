@@ -42,11 +42,11 @@ export enum setCallAddTypes {
   screen = 'screen',
 }
 export async function setCallAdd(
-  value: setCallAddTypes
-): Promise<setCallAddTypes> {
+  value: `${setCallAddTypes}`
+): Promise<setCallAddTypes | undefined> {
   if (
     typeof value !== 'string' ||
-    !Object.values(setCallAddTypes).includes(value)
+    !Object.values<string>(setCallAddTypes).includes(value)
   ) {
     throw new WPPError(
       'incorrect_type',
@@ -61,5 +61,6 @@ export async function setCallAdd(
     name: 'calladd',
     value: value,
   });
-  return getUserPrivacySettings().callAdd as any;
+  const current = getUserPrivacySettings().callAdd;
+  return Object.values(setCallAddTypes).find((entry) => entry === current);
 }

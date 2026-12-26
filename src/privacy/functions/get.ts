@@ -34,10 +34,10 @@ import {
 export async function get(): Promise<{
   about: string;
   callAdd: string;
-  defenseMode: string;
+  defenseMode?: string;
   groupAdd: string;
   lastSeen: string;
-  messages: string;
+  messages?: string;
   online: string;
   profilePicture: string;
   readReceipts: string;
