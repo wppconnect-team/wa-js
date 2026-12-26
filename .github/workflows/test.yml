@@ -238,6 +238,9 @@ jobs:
       - name: Test chat clear and delete action promises
         run: npx playwright test tests/chat-clear-delete-await.unit.spec.ts --project tests
 
+      - name: Test cart update persistence before clearing or submitting
+        run: npx playwright test tests/cart-update-persist.unit.spec.ts --project tests
+
       - uses: actions/github-script@v9
         id: versions
         with:
