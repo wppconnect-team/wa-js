@@ -91,7 +91,7 @@ export async function edit(
   }
 
   const editDescription = typeof opts.description === 'string';
-  const editName = typeof opts.name === 'string';
+  const editName = typeof opts.name === 'string' && opts.name.length > 0;
   const editPicture = opts.picture === null || !!pic;
 
   await editNewsletterMetadataAction(

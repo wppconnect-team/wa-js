@@ -38,11 +38,11 @@ export enum setMessagesTypes {
   contacts = 'contacts',
 }
 export async function setMessages(
-  value: setMessagesTypes
-): Promise<setMessagesTypes> {
+  value: `${setMessagesTypes}`
+): Promise<setMessagesTypes | undefined> {
   if (
     typeof value !== 'string' ||
-    !Object.values(setMessagesTypes).includes(value)
+    !Object.values<string>(setMessagesTypes).includes(value)
   ) {
     throw new WPPError(
       'incorrect_type',
@@ -57,5 +57,6 @@ export async function setMessages(
     name: 'messages',
     value: value,
   });
-  return getUserPrivacySettings().messages as any;
+  const current = getUserPrivacySettings().messages;
+  return Object.values(setMessagesTypes).find((entry) => entry === current);
 }
