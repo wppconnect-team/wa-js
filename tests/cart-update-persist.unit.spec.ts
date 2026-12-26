@@ -313,7 +313,12 @@ test('submit waits for native send confirmation and preserves the cart on failur
     async () => {
       calls.push('db-start');
     },
-    { send: async () => nativeSend.promise.then(() => 'ERROR_NETWORK') }
+    {
+      send: async () =>
+        calls.filter((call) => call === 'send').length === 1
+          ? nativeSend.promise.then(() => 'ERROR_NETWORK')
+          : 'OK',
+    }
   );
 
   const outcome = api.submit('1@c.us').then(
@@ -322,6 +327,12 @@ test('submit waits for native send confirmation and preserves the cart on failur
   );
   await microtasks();
   expect(calls).toEqual(['send']);
+  const duplicate = await api.submit('1@c.us').then(
+    () => null,
+    (error: any) => error
+  );
+  expect(duplicate.code).toBe('cart_submit_in_progress');
+  expect(calls).toEqual(['send']);
   nativeSend.resolve();
 
   const error = await outcome;
@@ -329,4 +340,7 @@ test('submit waits for native send confirmation and preserves the cart on failur
   expect(error.sendResult.messageSendResult).toBe('ERROR_NETWORK');
   expect(error.sent).toBeUndefined();
   expect(calls).toEqual(['send']);
+
+  expect(await api.submit('1@c.us')).toEqual({ id: 'MSG' });
+  expect(calls).toEqual(['send', 'send', 'db-start', 'clear']);
 });

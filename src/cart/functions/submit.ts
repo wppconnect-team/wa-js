@@ -49,6 +49,8 @@ import {
 } from '../../whatsapp/functions';
 import { clear, getThumbFromCart } from './';
 
+const pendingCarts = new WeakSet<object>();
+
 export async function submit(
   wid: string,
   msg?: string,
@@ -70,79 +72,93 @@ export async function submit(
       }
     );
   }
-  await ensureCartActions(['updateCart']);
-  const chat = await assertFindChat(createWid(wid!)!);
-  const order = await createOrder(chat.id, cart.cartItemCollection.toArray());
-  if (!order.id) {
+  if (pendingCarts.has(cart)) {
     throw new WPPError(
-      'error_send_order_request',
-      'Error when creating order request'
+      'cart_submit_in_progress',
+      'This cart is already being submitted',
+      { wid }
     );
   }
+  pendingCarts.add(cart);
+  try {
+    await ensureCartActions(['updateCart']);
+    const chat = await assertFindChat(createWid(wid!)!);
+    const order = await createOrder(chat.id, cart.cartItemCollection.toArray());
+    if (!order.id) {
+      throw new WPPError(
+        'error_send_order_request',
+        'Error when creating order request'
+      );
+    }
 
-  const totalPrice = order.price?.total;
+    const totalPrice = order.price?.total;
 
-  const message = await prepareRawMessage(
-    chat,
-    {
-      type: 'order',
-      orderId: order.id,
-      token: order.token,
-      orderTitle: chat.name || chat.formattedTitle,
-      sellerJid: chat.id.toString({
-        legacy: !0,
-      }),
-      status: 1,
-      messageVersion: 2,
-      thumbnail: await getThumbFromCart(wid),
-      itemCount: cart.itemCount,
-      message: msg || cart.message,
-      totalAmount1000:
-        totalPrice && totalPrice.length > 0 ? parseInt(totalPrice, 10) : void 0,
-      totalCurrencyCode:
-        order.price.currency && order.price.currency.length > 0
-          ? order.price.currency
-          : 0,
-    },
-    options
-  );
-  const [sentMessage, sendResult] = await Promise.all(
-    await addAndSendMsgToChat(chat, message as any)
-  );
-  if (sendResult.messageSendResult !== SendMsgResult.OK) {
-    throw new WPPError(
-      'error_send_order_request',
-      'Error when sending order request',
-      { orderId: order.id, sendResult }
+    const message = await prepareRawMessage(
+      chat,
+      {
+        type: 'order',
+        orderId: order.id,
+        token: order.token,
+        orderTitle: chat.name || chat.formattedTitle,
+        sellerJid: chat.id.toString({
+          legacy: !0,
+        }),
+        status: 1,
+        messageVersion: 2,
+        thumbnail: await getThumbFromCart(wid),
+        itemCount: cart.itemCount,
+        message: msg || cart.message,
+        totalAmount1000:
+          totalPrice && totalPrice.length > 0
+            ? parseInt(totalPrice, 10)
+            : void 0,
+        totalCurrencyCode:
+          order.price.currency && order.price.currency.length > 0
+            ? order.price.currency
+            : 0,
+      },
+      options
     );
-  }
-  let cartFailed = false;
-  let cartError: unknown;
-  try {
-    await updateCart(cart);
-  } catch (error) {
-    cartFailed = true;
-    cartError = error;
-  }
-  try {
-    await clear(wid);
-  } catch (error) {
-    if (!cartFailed) {
+    const [sentMessage, sendResult] = await Promise.all(
+      await addAndSendMsgToChat(chat, message as any)
+    );
+    if (sendResult.messageSendResult !== SendMsgResult.OK) {
+      throw new WPPError(
+        'error_send_order_request',
+        'Error when sending order request',
+        { orderId: order.id, sendResult }
+      );
+    }
+    let cartFailed = false;
+    let cartError: unknown;
+    try {
+      await updateCart(cart);
+    } catch (error) {
       cartFailed = true;
       cartError = error;
     }
-  }
-  if (cartFailed) {
-    throw new WPPError(
-      'cart_update_failed_after_send',
-      'Order request was sent, but the cart update failed',
-      {
-        sent: true,
-        orderId: order.id,
-        messageId: sentMessage.id,
-        cause: cartError,
+    try {
+      await clear(wid);
+    } catch (error) {
+      if (!cartFailed) {
+        cartFailed = true;
+        cartError = error;
       }
-    );
+    }
+    if (cartFailed) {
+      throw new WPPError(
+        'cart_update_failed_after_send',
+        'Order request was sent, but the cart update failed',
+        {
+          sent: true,
+          orderId: order.id,
+          messageId: sentMessage.id,
+          cause: cartError,
+        }
+      );
+    }
+    return await getMessageById(sentMessage.id);
+  } finally {
+    pendingCarts.delete(cart);
   }
-  return await getMessageById(sentMessage.id);
 }
