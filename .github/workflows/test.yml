@@ -229,6 +229,9 @@ jobs:
       - name: Test chat list anchor handling
         run: npx playwright test tests/chat-list-anchor.unit.spec.ts --project tests
 
+      - name: Test order status persistence before customer notification
+        run: npx playwright test tests/order-status-persist.unit.spec.ts --project tests
+
       - uses: actions/github-script@v9
         id: versions
         with:

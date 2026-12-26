@@ -120,7 +120,7 @@ export async function decline(options: DeclineOrderOptions): Promise<void> {
 
   // STEP 1: Update the message status to DECLINED in database
   // This changes the persistent storage to show the order as declined
-  updateMessageTable(msg.id, { status: OrderMessageStatus.DECLINED });
+  await updateMessageTable(msg.id, { status: OrderMessageStatus.DECLINED });
 
   // STEP 1.5: Update the message in the local store immediately for UI reactivity
   // This must happen immediately (not awaited) to ensure UI updates
