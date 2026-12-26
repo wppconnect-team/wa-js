@@ -8,7 +8,7 @@ const path = require('path');
 
 const { loadModel, DEFAULT_REPO_ROOT } = require('./lib/model.cjs');
 const { classify } = require('./lib/classify.cjs');
-const { buildPlan } = require('./lib/plan.cjs');
+const { buildPlan, validatePlan } = require('./lib/plan.cjs');
 const { applyKnownModuleIdUpdates } = require('./lib/apply-known-ids.cjs');
 const { buildProbeScript } = require('./lib/probe.cjs');
 const { classifyCommit } = require('./churn-report.cjs');
@@ -279,5 +279,58 @@ test('churn classifier recognizes lazy, signature and loader commits', () => {
       ''
     ),
     'wrapper-logic'
+  );
+});
+
+test('validates plans before the write job consumes them', () => {
+  const report = classify(fixtureAudit(), fixtureModel());
+  const plan = buildPlan(report, fixtureModel());
+  assert.deepEqual(validatePlan(plan), { ok: true, errors: [] });
+
+  const widened = structuredClone(plan);
+  widened.safeFixes.lazyMetadata = [{ moduleId: 'WAWebLazy' }];
+  widened.safeFixes.knownModuleIds[0].to = "WAWebNew'; process.exit(1); //";
+  widened.prDraft.files = ['src/loader/knownModuleIds.ts', 'src/index.ts'];
+  const invalid = validatePlan(widened);
+  assert.equal(invalid.ok, false);
+  assert.ok(invalid.errors.includes('knownModuleIds[0].invalid_to'));
+  assert.ok(invalid.errors.includes('lazy_metadata_not_writable'));
+  assert.ok(invalid.errors.includes('invalid_pr_files'));
+
+  const wrongBranch = structuredClone(plan);
+  wrongBranch.prDraft.branch = 'main';
+  assert.ok(validatePlan(wrongBranch).errors.includes('invalid_pr_branch'));
+});
+
+test('workflow template separates read-only probe from validated write job', () => {
+  const template = fs.readFileSync(
+    path.join(__dirname, 'autoheal-workflow.template.yml'),
+    'utf8'
+  );
+  const probeStart = template.indexOf('\n  probe:\n');
+  const publishStart = template.indexOf('\n  publish:\n');
+  assert.ok(probeStart >= 0 && publishStart > probeStart);
+  const probe = template.slice(probeStart, publishStart);
+  const publish = template.slice(publishStart);
+
+  assert.match(probe, /runs-on: \[self-hosted, wa-live-readonly\]/);
+  assert.match(probe, /permissions:\n\s+contents: read/);
+  assert.match(probe, /actions\/upload-artifact@/);
+  assert.doesNotMatch(
+    probe,
+    /AUTOHEAL_APP_TOKEN|contents: write|pull-requests: write|issues: write|token:/
+  );
+
+  assert.match(publish, /needs: probe/);
+  assert.match(publish, /runs-on: ubuntu-latest/);
+  assert.match(publish, /actions\/download-artifact@/);
+  assert.match(
+    publish,
+    /validate-plan\.cjs --plan tools\/autoheal\/reports\/latest-plan\.json/
+  );
+  assert.doesNotMatch(publish, /wa-live-readonly/);
+  assert.ok(
+    publish.indexOf('Validate auto-heal plan') <
+      publish.indexOf('AUTOHEAL_APP_TOKEN')
   );
 });

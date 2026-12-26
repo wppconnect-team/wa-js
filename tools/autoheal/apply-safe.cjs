@@ -16,6 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const { applyKnownModuleIdUpdates } = require('./lib/apply-known-ids.cjs');
+const { validatePlan } = require('./lib/plan.cjs');
 
 function parseArgs(argv) {
   const args = { plan: null, worktree: null, dryRun: true };
@@ -46,6 +47,12 @@ function main() {
     process.exit(64);
   }
   const plan = JSON.parse(fs.readFileSync(args.plan, 'utf8'));
+  const validation = validatePlan(plan);
+  if (!validation.ok) {
+    console.error(`Refusing invalid plan: ${validation.errors.join(', ')}`);
+    process.exitCode = 2;
+    return;
+  }
   const updates = (plan.safeFixes && plan.safeFixes.knownModuleIds) || [];
   const result = applyKnownModuleIdUpdates(args.worktree, updates, {
     dryRun: args.dryRun,

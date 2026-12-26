@@ -173,4 +173,170 @@ function buildPlan(report, model) {
   };
 }
 
-module.exports = { buildPlan };
+const SAFE_MODULE_ID = /^[A-Za-z0-9_$.-]+$/;
+const SAFE_NAME = /^[A-Za-z0-9_$]+$/;
+const SAFE_BINDING = /^[A-Za-z0-9_$.]+$/;
+const FINGERPRINT = /^[0-9a-f]{12}$/;
+const TARGET_FILE = 'src/loader/knownModuleIds.ts';
+
+function isPlainObject(value) {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Validate that a heal plan only requests the narrowly scoped R1 metadata
+ * refresh. The publish job runs this before writing code, pushing a branch or
+ * calling GitHub, so a malformed or tampered plan cannot widen the write step.
+ */
+function validatePlan(plan) {
+  const errors = [];
+  if (!isPlainObject(plan)) return { ok: false, errors: ['plan_not_object'] };
+  if (
+    typeof plan.fingerprint !== 'string' ||
+    !FINGERPRINT.test(plan.fingerprint)
+  ) {
+    errors.push('invalid_fingerprint');
+  }
+  if (![0, 1, 2].includes(plan.exitCode)) errors.push('invalid_exit_code');
+
+  let updates = [];
+  if (!isPlainObject(plan.safeFixes)) {
+    errors.push('missing_safe_fixes');
+  } else {
+    const { knownModuleIds, lazyMetadata } = plan.safeFixes;
+    if (!Array.isArray(knownModuleIds)) {
+      errors.push('missing_known_module_ids');
+    } else {
+      updates = knownModuleIds;
+      const names = new Set();
+      knownModuleIds.forEach((update, index) => {
+        const prefix = `knownModuleIds[${index}]`;
+        if (!isPlainObject(update)) {
+          errors.push(`${prefix}.not_object`);
+          return;
+        }
+        if (typeof update.name !== 'string' || !SAFE_NAME.test(update.name)) {
+          errors.push(`${prefix}.invalid_name`);
+        } else if (names.has(update.name)) {
+          errors.push(`${prefix}.duplicate_name`);
+        } else {
+          names.add(update.name);
+        }
+        if (update.file !== TARGET_FILE) {
+          errors.push(`${prefix}.unexpected_file`);
+        }
+        if (update.risk !== 'low') errors.push(`${prefix}.unexpected_risk`);
+        if (
+          typeof update.from !== 'string' ||
+          !SAFE_MODULE_ID.test(update.from) ||
+          update.from.startsWith('fallback_')
+        ) {
+          errors.push(`${prefix}.invalid_from`);
+        }
+        if (
+          typeof update.to !== 'string' ||
+          !SAFE_MODULE_ID.test(update.to) ||
+          update.to.startsWith('fallback_')
+        ) {
+          errors.push(`${prefix}.invalid_to`);
+        }
+        if (update.from === update.to)
+          errors.push(`${prefix}.unchanged_target`);
+        if (
+          typeof update.binding !== 'string' ||
+          !SAFE_BINDING.test(update.binding)
+        ) {
+          errors.push(`${prefix}.invalid_binding`);
+        }
+      });
+    }
+    if (!Array.isArray(lazyMetadata) || lazyMetadata.length > 0) {
+      errors.push('lazy_metadata_not_writable');
+    }
+  }
+
+  if (plan.exitCode === 0 && updates.length > 0) {
+    errors.push('remaps_without_exit_code');
+  }
+  if (plan.exitCode === 1 && updates.length === 0) {
+    errors.push('exit_code_without_remaps');
+  }
+  if (updates.length > 0 && !isPlainObject(plan.prDraft)) {
+    errors.push('missing_pr_draft');
+  }
+  if (updates.length === 0 && plan.prDraft != null) {
+    errors.push('unexpected_pr_draft');
+  }
+  if (plan.prDraft != null) {
+    if (!isPlainObject(plan.prDraft)) {
+      errors.push('invalid_pr_draft');
+    } else {
+      const draft = plan.prDraft;
+      if (draft.branch !== `autoheal/known-module-ids-${plan.fingerprint}`) {
+        errors.push('invalid_pr_branch');
+      }
+      if (
+        typeof draft.title !== 'string' ||
+        !draft.title.trim() ||
+        /[\r\n]/.test(draft.title)
+      ) {
+        errors.push('invalid_pr_title');
+      }
+      if (typeof draft.body !== 'string' || !draft.body.trim()) {
+        errors.push('invalid_pr_body');
+      }
+      if (
+        !Array.isArray(draft.files) ||
+        draft.files.length !== 1 ||
+        draft.files[0] !== TARGET_FILE
+      ) {
+        errors.push('invalid_pr_files');
+      }
+      if (draft.requiresManualApproval !== true) {
+        errors.push('missing_manual_approval');
+      }
+    }
+  }
+
+  if (!Array.isArray(plan.issueDrafts)) {
+    errors.push('missing_issue_drafts');
+  } else {
+    plan.issueDrafts.forEach((draft, index) => {
+      const prefix = `issueDrafts[${index}]`;
+      if (!isPlainObject(draft)) {
+        errors.push(`${prefix}.not_object`);
+        return;
+      }
+      if (
+        typeof draft.title !== 'string' ||
+        !draft.title.trim() ||
+        /[\r\n]/.test(draft.title)
+      ) {
+        errors.push(`${prefix}.invalid_title`);
+      }
+      if (typeof draft.body !== 'string' || !draft.body.trim()) {
+        errors.push(`${prefix}.invalid_body`);
+      }
+      if (
+        !Array.isArray(draft.labels) ||
+        draft.labels.length !== 1 ||
+        draft.labels[0] !== 'autoheal'
+      ) {
+        errors.push(`${prefix}.invalid_labels`);
+      }
+      if (draft.fingerprint !== plan.fingerprint) {
+        errors.push(`${prefix}.fingerprint_mismatch`);
+      }
+    });
+    if (plan.exitCode === 2 && plan.issueDrafts.length === 0) {
+      errors.push('missing_blocking_issue_draft');
+    }
+    if (plan.exitCode !== 2 && plan.issueDrafts.length > 0) {
+      errors.push('unexpected_issue_draft');
+    }
+  }
+
+  return { ok: errors.length === 0, errors };
+}
+
+module.exports = { buildPlan, validatePlan };
