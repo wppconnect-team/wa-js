@@ -82,6 +82,14 @@ export async function sendProductMessage(
     ...options,
   };
 
+  if (options.scheduledTimestamp !== undefined) {
+    throw new WPPError(
+      'scheduled_message_type_not_supported',
+      'Only text, image and video messages can be scheduled',
+      { type: 'product' }
+    );
+  }
+
   const chat = await assertFindChat(chatId);
   const product = await assertGetProduct(productId);
 

@@ -18,5 +18,6 @@ export * from './assertChat';
 export * from './assertColor';
 export * from './assertIsBusiness';
 export * from './assertProduct';
+export * from './assertScheduledMessage';
 export * from './assertUsername';
 export * from './assertWid';

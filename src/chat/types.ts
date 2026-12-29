@@ -132,6 +132,21 @@ export interface SendMessageOptions {
    * ```
    */
   delay?: number;
+  /**
+   * Schedule the message to be posted by WhatsApp at this time instead of
+   * sending it immediately. Accepts a `Date` or a Unix timestamp in seconds.
+   *
+   * Only text messages and image/video media (not view once) can be scheduled,
+   * and the time must be in the future.
+   *
+   * @example
+   * ```javascript
+   * WPP.chat.sendTextMessage('[number]@c.us', 'Scheduled hello', {
+   *   scheduledTimestamp: new Date(Date.now() + 60 * 60 * 1000),
+   * });
+   * ```
+   */
+  scheduledTimestamp?: Date | number;
 }
 
 export interface SendMessageReturn {
