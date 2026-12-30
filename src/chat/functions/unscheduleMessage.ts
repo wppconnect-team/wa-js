@@ -29,7 +29,8 @@ export interface UnscheduleMessageOptions {
 }
 
 function normalizeScheduledMessageId(
-  messageId: string | MsgKey | MsgModel
+  messageId: string | MsgKey | MsgModel,
+  chatId: Wid
 ): string {
   let id = '';
 
@@ -50,12 +51,17 @@ function normalizeScheduledMessageId(
 
   id = id.trim();
 
-  // WhatsApp keys scheduled messages by their full serialized message key
-  // (for example `true_<chat>_<id>`), so a bare id can never match a reveal key.
-  if (!id || id.includes('[object ') || !id.includes('_')) {
+  let key: MsgKey | undefined;
+  try {
+    key = MsgKey.fromString(id);
+  } catch {
+    // Report invalid identifiers consistently whether parsing throws or fails.
+  }
+
+  if (!key?.id || !key.fromMe || !key.remote?.equals(chatId)) {
     throw new WPPError(
       'invalid_scheduled_message_id',
-      'messageId must be the id returned when the message was scheduled',
+      'messageId must identify a message you scheduled in this chat',
       { messageId }
     );
   }
@@ -82,7 +88,6 @@ export async function unscheduleMessage(
   options: UnscheduleMessageOptions = {}
 ): Promise<void> {
   const chat = assertGetChat(chatId);
-  const id = normalizeScheduledMessageId(messageId);
 
   if (typeof unscheduleMsgAction !== 'function') {
     throw new WPPError(
@@ -91,6 +96,7 @@ export async function unscheduleMessage(
     );
   }
 
+  const id = normalizeScheduledMessageId(messageId, chat.id);
   await unscheduleMsgAction(chat.id, id, {
     shouldLogTap: options.shouldLogTap ?? true,
   });

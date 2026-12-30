@@ -656,6 +656,21 @@ test('sendFileMessage rejects unsupported scheduled media before sending', async
   expect(disabled.state.sendCalls).toEqual([]);
 });
 
+const scheduledMsgKey = {
+  fromString(serialized: string) {
+    const parts = /^(true|false)_([^_]+)_(.+)$/.exec(serialized);
+    if (!parts) throw new Error('Invalid message key');
+    const [, fromMe, remote, id] = parts;
+    return {
+      id,
+      fromMe: fromMe === 'true',
+      remote: {
+        equals: (chat: { toString(): string }) => remote === chat.toString(),
+      },
+    };
+  },
+};
+
 test('unscheduleMessage forwards normalized ids to WhatsApp', async () => {
   const calls: any[] = [];
   const exports = loadModule('chat/functions/unscheduleMessage.ts', {
@@ -663,7 +678,7 @@ test('unscheduleMessage forwards normalized ids to WhatsApp', async () => {
       assertGetChat: (id: string) => makeChat(id),
     },
     '../../util': { WPPError },
-    '../../whatsapp': {},
+    '../../whatsapp': { MsgKey: scheduledMsgKey },
     '../../whatsapp/functions': {
       unscheduleMsgAction: (chatId: any, msgId: string, options: any) => {
         calls.push({ chatId, msgId, options });
@@ -706,6 +721,33 @@ test('unscheduleMessage forwards normalized ids to WhatsApp', async () => {
 function loadChatId(chat: any): string {
   return chat.id.toString();
 }
+
+test('unscheduleMessage rejects keys for another chat or an incoming message', async () => {
+  const calls: string[] = [];
+  const exports = loadModule('chat/functions/unscheduleMessage.ts', {
+    '../../assert': { assertGetChat: (id: string) => makeChat(id) },
+    '../../util': { WPPError },
+    '../../whatsapp': { MsgKey: scheduledMsgKey },
+    '../../whatsapp/functions': {
+      unscheduleMsgAction: (_chatId: any, messageId: string) => {
+        calls.push(messageId);
+        return Promise.resolve();
+      },
+    },
+  });
+
+  for (const key of [
+    'true_456@c.us_MSG1',
+    'false_123@c.us_MSG1',
+    'invalid_key',
+  ]) {
+    const error = await rejectError(() =>
+      exports.unscheduleMessage('123@c.us', key)
+    );
+    expect(error.code).toBe('invalid_scheduled_message_id');
+  }
+  expect(calls).toEqual([]);
+});
 
 test('unscheduleMessage reports missing native action', async () => {
   const exports = loadModule('chat/functions/unscheduleMessage.ts', {
