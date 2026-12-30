@@ -56,6 +56,13 @@ export async function submit(
   msg?: string,
   options?: SendMessageOptions
 ): Promise<any> {
+  if (options?.scheduledTimestamp !== undefined) {
+    throw new WPPError(
+      'scheduled_message_type_not_supported',
+      'Only text, image and video messages can be scheduled',
+      { type: 'order' }
+    );
+  }
   if (wid.toString() == getMyUserId()?.toString()) {
     throw new WPPError(
       'can_not_submit_order_to_yourself',

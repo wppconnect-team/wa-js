@@ -106,4 +106,9 @@ export const IGNORE_FAIL_MODULES: ReadonlySet<string> = new Set([
   // are now spread across specific modules (WAWebMediaConstants,
   // WAWebBizCommerceConstants, ...).
   'Constants',
+  // Scheduled messages modules were added in WA ~2.3000.1061070534; older
+  // supported versions do not have them and the feature reports unavailable.
+  'isScheduledMessagesAvailableForChat',
+  'isScheduledMediaAvailableForChat',
+  'unscheduleMsgAction',
 ]);

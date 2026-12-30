@@ -16,9 +16,17 @@
 
 import Debug from 'debug';
 
-import { assertFindChat } from '../../assert';
+import {
+  assertFindChat,
+  assertSchedulableText,
+  assertScheduledMessageAvailable,
+} from '../../assert';
 import { getAnnouncementGroup } from '../../community';
-import { WPPError } from '../../util';
+import {
+  getScheduledMessageFields,
+  ScheduledMessageFields,
+  WPPError,
+} from '../../util';
 import { GroupMetadataStore, MsgModel } from '../../whatsapp';
 import { ACK, SendMsgResult } from '../../whatsapp/enums';
 import {
@@ -72,7 +80,22 @@ export async function sendRawMessage(
     }
   }
 
+  let scheduledFields: ScheduledMessageFields | undefined;
+
+  if (options.scheduledTimestamp !== undefined) {
+    scheduledFields = getScheduledMessageFields(options.scheduledTimestamp);
+    assertScheduledMessageAvailable(chat, false);
+    assertSchedulableText(rawMessage);
+  }
+
   rawMessage = await prepareRawMessage(chat, rawMessage, options);
+
+  if (scheduledFields) {
+    rawMessage = {
+      ...rawMessage,
+      ...scheduledFields,
+    };
+  }
 
   if (options.markIsRead) {
     debug(`marking chat is read before send message`);

@@ -26,6 +26,7 @@ export * from './getVideoInfoFromBuffer';
 export * from './isBase64';
 export * from './isUrl';
 export * from './resizeImage';
+export * from './scheduledMessage';
 export * from './toArrayBuffer';
 export * from './types';
 export * from './username';

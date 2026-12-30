@@ -414,6 +414,9 @@ export const KNOWN_MODULE_IDS: { readonly [exportName: string]: string } = {
   isLidMigrated: 'WAWebLid1X1MigrationGating',
   isLoggedIn: 'WAWebUserPrefsIsLoggedIn',
   isRegistered: 'WAWebUserPrefsMultiDevice',
+  isScheduledMediaAvailableForChat: 'WAWebIsScheduledMessagesAvailableForChat',
+  isScheduledMessagesAvailableForChat:
+    'WAWebIsScheduledMessagesAvailableForChat',
   isUnreadTypeMsg: 'WAWebMsgGetters',
   isUnsupportedBrowserForWebCalling: 'WAWebVoipGatingUtils',
   isVoipDownloadEnabled: 'WAWebVoipGatingUtils',
@@ -548,6 +551,7 @@ export const KNOWN_MODULE_IDS: { readonly [exportName: string]: string } = {
   undoKeepMessage: 'WAWebKeepInChatMsgAction',
   unixTime: 'WATimeUtils',
   unixTimeMs: 'WATimeUtils',
+  unscheduleMsgAction: 'WAWebUnscheduleMsgAction',
   updateCart: 'WAWebBizCartBridge',
   updateCartEnabled: 'WAWebBusinessProfileJob',
   updateDBForGroupAction: 'WAWebUpdateDbForGroupActionApi',

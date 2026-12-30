@@ -109,6 +109,9 @@ interface Props {
   isGif: boolean;
   gifAttribution?: any;
   isViewOnce: boolean;
+  isScheduledMsg?: boolean;
+  scheduledTimestampS?: number;
+  viewMode?: string;
   streamable?: any;
   width?: any;
   height?: any;

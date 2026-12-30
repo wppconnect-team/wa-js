@@ -16,13 +16,19 @@
 
 import Debug from 'debug';
 
-import { assertFindChat } from '../../assert';
+import {
+  assertFindChat,
+  assertSchedulableMedia,
+  assertScheduledMessageAvailable,
+} from '../../assert';
 import * as loader from '../../loader';
 import {
   blobToArrayBuffer,
   convertToFile,
   createWid,
+  getScheduledMessageFields,
   getVideoInfoFromBuffer,
+  ScheduledMessageFields,
   WPPError,
 } from '../../util';
 import {
@@ -285,13 +291,25 @@ export async function sendFileMessage(
     chat = await assertFindChat(chatId);
   }
 
+  const isStatusMedia = chatId?.toString() === 'status@broadcast';
+
+  let scheduledFields: ScheduledMessageFields | undefined;
+
+  if (options.scheduledTimestamp !== undefined) {
+    scheduledFields = getScheduledMessageFields(options.scheduledTimestamp);
+    assertScheduledMessageAvailable(chat, true);
+  }
+
   const file = await convertToFile(content, options.mimetype, options.filename);
 
   const filename = file.name;
 
   // Determine media type for file size validation
   const mediaType = getMediaTypeForValidation(options.type, file.type);
-  const isStatusMedia = chatId?.toString() === 'status@broadcast';
+
+  if (scheduledFields) {
+    assertSchedulableMedia(mediaType, options as any);
+  }
 
   // Validate file size before processing
   try {
@@ -377,6 +395,13 @@ export async function sendFileMessage(
     options
   );
 
+  if (scheduledFields) {
+    rawMessage = {
+      ...rawMessage,
+      ...scheduledFields,
+    };
+  }
+
   if ((options as any).buttons) {
     // The interactive header needs the media kind (document/image/video)
     const kind: string =
@@ -418,6 +443,7 @@ export async function sendFileMessage(
     addEvenWhilePreparing: false,
     type: rawMessage.type,
     useBasePropsType: rawMessage.type === 'interactive',
+    ...(scheduledFields ?? {}),
     // WhatsApp reads these interactive fields from the options (not only from
     // `productMsgOptions`) and overwrites the message props with them
     ...(rawMessage.type === 'interactive'
